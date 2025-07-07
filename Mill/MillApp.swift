@@ -1,5 +1,6 @@
 
 import SwiftUI
+import SwiftData
 
 @main
 struct MillApp: App {
@@ -7,5 +8,6 @@ struct MillApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: Word.self)
     }
 }
