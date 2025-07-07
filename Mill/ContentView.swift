@@ -16,64 +16,72 @@ struct ContentView: View {
             // 背景色
             Color(UIColor.systemGray6).edgesIgnoringSafeArea(.all)
             
-            // 設定画面表示用のタップ領域
-            Rectangle()
-                .fill(Color.clear)
-                .frame(height: 100)
-                .onTapGesture {
-                    isShowingSettings = true
-                }
-            
-            if words.isEmpty {
-                // 単語がない場合の表示
-                VStack {
-                    Text("No words yet!")
-                        .font(.title)
-                        .foregroundColor(.gray)
-                    Text("Tap the top area to add new words.")
-                        .font(.subheadline)
-                        .foregroundColor(.gray)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            } else {
-                // 学習カードの表示
-                VStack {
-                    // 上半分: 問題表示エリア
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 20)
-                            .fill(Color.white)
-                            .shadow(radius: 5)
-                        if currentIndex < words.count {
-                            Text(words[currentIndex].question)
-                                .font(.largeTitle)
-                        }
+            VStack {
+                // 設定画面表示用のタップ領域
+                Rectangle()
+                    .fill(Color.clear)
+                    .frame(height: 100)
+                    .onTapGesture {
+                        isShowingSettings = true
                     }
-                    .padding()
-                    .rotation3DEffect(
-                        .degrees(rotationAngle),
-                        axis: (x: 1.0, y: 0.0, z: 0.0)
-                    )
-
-                    // 下半分: 答え表示エリア
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 20)
-                            .fill(Color.white)
-                            .shadow(radius: 5)
-                        if currentIndex < words.count {
-                            Text(isFlipped ? words[currentIndex].answer : "Tap to show answer")
-                                .font(.largeTitle)
-                        }
+                
+                if words.isEmpty {
+                    // 単語がない場合の表示
+                    VStack {
+                        Text("No words yet!")
+                            .font(.title)
+                            .foregroundColor(.gray)
+                        Text("Tap the top area to add new words.")
+                            .font(.subheadline)
+                            .foregroundColor(.gray)
                     }
-                    .padding()
-                    .rotation3DEffect(
-                        .degrees(isFlipped ? 0 : 180),
-                        axis: (x: 1.0, y: 0.0, z: 0.0)
-                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                } else {
+                    // 学習カードの表示
+                    VStack {
+                        // 上半分: 問題表示エリア
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color.white)
+                                .shadow(radius: 5)
+                            if currentIndex < words.count {
+                                Text(words[currentIndex].question)
+                                    .font(.largeTitle)
+                            }
+                        }
+                        .padding()
+                        .rotation3DEffect(
+                            .degrees(rotationAngle),
+                            axis: (x: 1.0, y: 0.0, z: 0.0)
+                        )
+
+                        // 下半分: 答え表示エリア
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color.white)
+                                .shadow(radius: 5)
+                            if currentIndex < words.count {
+                                Text(isFlipped ? words[currentIndex].answer : "Tap to show answer")
+                                    .font(.largeTitle)
+                            }
+                        }
+                        .padding()
+                        .rotation3DEffect(
+                            .degrees(isFlipped ? 0 : 180),
+                            axis: (x: 1.0, y: 0.0, z: 0.0)
+                        )
+                    }
+                    .onTapGesture {
+                        handleTap()
+                    }
                 }
-                .onTapGesture {
-                    handleTap()
-                }
+                
+                Spacer()
+                
+                // バナー広告
+                BannerAdView()
+                    .frame(height: 50)
             }
         }
         .sheet(isPresented: $isShowingSettings) {
