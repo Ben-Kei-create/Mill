@@ -30,6 +30,16 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         MARKETING_VERSION: "0.1.0"
         TARGETED_DEVICE_FAMILY: "1,2"
+  MillTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [MillTests]
+    dependencies:
+      - target: Mill
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.benkeicreate.mill.tests
+        GENERATE_INFOPLIST_FILE: YES
   MillUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -45,7 +55,8 @@ schemes:
     build:
       targets:
         Mill: all
+        MillTests: [test]
         MillUITests: [test]
     test:
       gatherCoverageData: true
-      targets: [MillUITests]
+      targets: [MillTests, MillUITests]

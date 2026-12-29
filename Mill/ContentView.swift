@@ -4,20 +4,52 @@ import MillCore
 
 struct ContentView: View {
     @Query(sort: \.createdAt, order: .reverse) private var words: [Word]
+    @Query(sort: \Deck.createdAt) private var decks: [Deck]
+    @State private var selectedDeckID: UUID?
+    @State private var selectedTag: String?
+    @State private var importantOnly = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session = CardSession<PersistentIdentifier>()
     @State private var isShowingSettings = false
 
-    private var ids: [PersistentIdentifier] { words.map(\.persistentModelID) }
+    private var allTags: [String] {
+        Array(Set(words.filter { $0.deletedAt == nil }.flatMap { DraftRules.normalizedTags($0.tags ?? "") })).sorted()
+    }
+    private var studyWords: [Word] {
+        CardStore.ordered(words.filter { word in
+            word.deletedAt == nil && (selectedDeckID == nil || word.deckID == selectedDeckID) &&
+            (!importantOnly || (word.importance ?? 0) > 0) &&
+            (selectedTag == nil || DraftRules.normalizedTags(word.tags ?? "").contains(selectedTag ?? ""))
+        })
+    }
+    private var ids: [PersistentIdentifier] { studyWords.map(\.persistentModelID) }
     private var currentWord: Word? {
-        words.first { $0.persistentModelID == session.currentID }
+        studyWords.first { $0.persistentModelID == session.currentID }
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 24) {
+                Picker("単語帳", selection: $selectedDeckID) {
+                    Text("すべてのカード").tag(UUID?.none)
+                    ForEach(decks) { deck in Text(deck.name).tag(Optional(deck.id)) }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("studyDeckPicker")
+                HStack {
+                    if !allTags.isEmpty {
+                        Picker("タグ", selection: $selectedTag) {
+                            Text("すべてのタグ").tag(String?.none)
+                            ForEach(allTags, id: \.self) { tag in Text(tag).tag(Optional(tag)) }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                    Toggle("重要のみ", isOn: $importantOnly)
+                        .toggleStyle(.switch)
+                }
+                .font(.subheadline)
                 if let word = currentWord {
-                    Text("\((ids.firstIndex(of: word.persistentModelID) ?? 0) + 1) / \(words.count)")
+                    Text("\((ids.firstIndex(of: word.persistentModelID) ?? 0) + 1) / \(studyWords.count)")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
                     studyCard(word)
@@ -38,9 +70,9 @@ struct ContentView: View {
                     }
                 } else {
                     ContentUnavailableView {
-                        Label("カードがありません", systemImage: "rectangle.on.rectangle")
+                        Label("対象のカードがありません", systemImage: "rectangle.on.rectangle")
                     } description: {
-                        Text("質問と答えを登録して学習を始めましょう。")
+                        Text("フィルタを解除するか、質問と答えを登録して学習を始めましょう。")
                     } actions: {
                         Button("単語を追加") { isShowingSettings = true }
                             .buttonStyle(.borderedProminent)
@@ -64,6 +96,9 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $isShowingSettings) { SettingsView() }
+            .onChange(of: allTags) { _, tags in
+                if let selectedTag, !tags.contains(selectedTag) { self.selectedTag = nil }
+            }
             .onChange(of: ids, initial: true) { _, newIDs in
                 session.reconcile(with: newIDs)
             }
@@ -80,6 +115,9 @@ struct ContentView: View {
                     .font(.title.weight(.semibold))
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("cardQuestion")
+                if let reading = word.reading {
+                    Text(reading).font(.subheadline).foregroundStyle(.secondary)
+                }
                 if session.isAnswerVisible {
                     Divider()
                     Text("答え").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -87,6 +125,9 @@ struct ContentView: View {
                         .font(.title2)
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("cardAnswer")
+                    if let example = word.example {
+                        Text(example).font(.body).foregroundStyle(.secondary)
+                    }
                 }
             }
             .frame(maxWidth: .infinity)
@@ -105,5 +146,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: Word.self, inMemory: true)
+        .modelContainer(for: [Word.self, Deck.self], inMemory: true)
 }

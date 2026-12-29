@@ -1,0 +1,79 @@
+import XCTest
+import SwiftData
+@testable import Mill
+
+@MainActor
+final class CardStoreTests: XCTestCase {
+    private func memoryStore() throws -> ModelContainer {
+        try ModelContainer(for: Word.self, Deck.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    }
+
+    func testPrepareBackfillsLegacyShapeWithoutErasingContent() throws {
+        let container = try memoryStore()
+        let context = container.mainContext
+        let first = Word(question: "既存の質問", answer: "既存の答え")
+        first.stableID = nil
+        first.deckID = nil
+        first.updatedAt = nil
+        first.importance = nil
+        first.sortOrder = nil
+        let originalDate = first.createdAt
+        let second = Word(question: "別の質問", answer: "別の答え")
+        second.stableID = nil
+        second.deckID = nil
+        context.insert(first)
+        context.insert(second)
+        try context.save()
+
+        try CardStore.prepare(context)
+        let decks = try context.fetch(FetchDescriptor<Deck>())
+        XCTAssertEqual(decks.count, 1)
+        XCTAssertEqual(first.question, "既存の質問")
+        XCTAssertEqual(first.answer, "既存の答え")
+        XCTAssertEqual(first.createdAt, originalDate)
+        XCTAssertEqual(first.deckID, decks.first?.id)
+        XCTAssertNotNil(first.stableID)
+        XCTAssertNotNil(second.stableID)
+        XCTAssertNotEqual(first.stableID, second.stableID)
+        XCTAssertNotNil(first.sortOrder)
+
+        let id = first.stableID
+        try CardStore.prepare(context)
+        XCTAssertEqual(first.stableID, id)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Deck>()), 1)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Word>()), 2)
+    }
+
+    func testDuplicateDetectionIsScopedToDeckAndIgnoresTrashAndSelf() throws {
+        let container = try memoryStore()
+        let context = container.mainContext
+        let a = Deck(name: "A")
+        let b = Deck(name: "B")
+        context.insert(a)
+        context.insert(b)
+        let first = Word(question: " ＡＢＣ ", answer: "a", deckID: a.id, sortOrder: 1)
+        let second = Word(question: "abc", answer: "b", deckID: b.id, sortOrder: 1)
+        context.insert(first)
+        context.insert(second)
+        try context.save()
+        XCTAssertEqual(CardStore.duplicate(question: "abc", deckID: a.id, in: [first, second])?.stableID, first.stableID)
+        XCTAssertNil(CardStore.duplicate(question: "abc", deckID: a.id, in: [first, second], except: first.persistentModelID))
+        first.deletedAt = Date()
+        XCTAssertNil(CardStore.duplicate(question: "abc", deckID: a.id, in: [first, second]))
+        XCTAssertEqual(CardStore.duplicate(question: "ABC", deckID: b.id, in: [first, second])?.stableID, second.stableID)
+    }
+
+    func testRepairDuplicateStableIDs() throws {
+        let container = try memoryStore()
+        let context = container.mainContext
+        let a = Word(question: "a", answer: "A")
+        let b = Word(question: "b", answer: "B")
+        b.stableID = a.stableID
+        context.insert(a)
+        context.insert(b)
+        try CardStore.prepare(context)
+        XCTAssertNotNil(a.stableID)
+        XCTAssertNotNil(b.stableID)
+        XCTAssertNotEqual(a.stableID, b.stableID)
+    }
+}

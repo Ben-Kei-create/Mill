@@ -35,7 +35,9 @@ struct MillApp: App {
         do {
             let temporary = ProcessInfo.processInfo.arguments.contains("--ui-testing")
             let config = ModelConfiguration(isStoredInMemoryOnly: temporary)
-            container = try ModelContainer(for: Word.self, configurations: config)
+            let loaded = try ModelContainer(for: Word.self, Deck.self, configurations: config)
+            try CardStore.prepare(loaded.mainContext)
+            container = loaded
         } catch {
             container = nil
         }
