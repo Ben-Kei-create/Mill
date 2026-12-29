@@ -1,126 +1,109 @@
-
 import SwiftUI
 import SwiftData
+import MillCore
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
     @Query(sort: \.createdAt, order: .reverse) private var words: [Word]
-    
-    @State private var isFlipped = false
-    @State private var rotationAngle: Double = 0
-    @State private var currentIndex = 0
-    @State private var isShowingSettings = false // 設定画面の表示状態
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var session = CardSession<PersistentIdentifier>()
+    @State private var isShowingSettings = false
+
+    private var ids: [PersistentIdentifier] { words.map(\.persistentModelID) }
+    private var currentWord: Word? {
+        words.first { $0.persistentModelID == session.currentID }
+    }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            // 背景色
-            Color(UIColor.systemGray6).edgesIgnoringSafeArea(.all)
-            
-            VStack {
-                // 設定画面表示用のタップ領域
-                Rectangle()
-                    .fill(Color.clear)
-                    .frame(height: 100)
-                    .onTapGesture {
-                        isShowingSettings = true
+        NavigationStack {
+            VStack(spacing: 24) {
+                if let word = currentWord {
+                    Text("\((ids.firstIndex(of: word.persistentModelID) ?? 0) + 1) / \(words.count)")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    studyCard(word)
+                    if session.isAnswerVisible {
+                        Button("次のカード") {
+                            animate { _ = session.advance(from: word.persistentModelID, in: ids) }
+                        }
+                        .accessibilityIdentifier("nextCard")
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                    } else {
+                        Button("答えを見る") {
+                            animate { _ = session.reveal(id: word.persistentModelID) }
+                        }
+                        .accessibilityIdentifier("revealAnswer")
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
                     }
-                
-                if words.isEmpty {
-                    // 単語がない場合の表示
-                    VStack {
-                        Text("No words yet!")
-                            .font(.title)
-                            .foregroundColor(.gray)
-                        Text("Tap the top area to add new words.")
-                            .font(.subheadline)
-                            .foregroundColor(.gray)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
                 } else {
-                    // 学習カードの表示
-                    VStack {
-                        // 上半分: 問題表示エリア
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(Color.white)
-                                .shadow(radius: 5)
-                            if currentIndex < words.count {
-                                Text(words[currentIndex].question)
-                                    .font(.largeTitle)
-                            }
-                        }
-                        .padding()
-                        .rotation3DEffect(
-                            .degrees(rotationAngle),
-                            axis: (x: 1.0, y: 0.0, z: 0.0)
-                        )
-
-                        // 下半分: 答え表示エリア
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(Color.white)
-                                .shadow(radius: 5)
-                            if currentIndex < words.count {
-                                Text(isFlipped ? words[currentIndex].answer : "Tap to show answer")
-                                    .font(.largeTitle)
-                            }
-                        }
-                        .padding()
-                        .rotation3DEffect(
-                            .degrees(isFlipped ? 0 : 180),
-                            axis: (x: 1.0, y: 0.0, z: 0.0)
-                        )
-                    }
-                    .onTapGesture {
-                        handleTap()
+                    ContentUnavailableView {
+                        Label("カードがありません", systemImage: "rectangle.on.rectangle")
+                    } description: {
+                        Text("質問と答えを登録して学習を始めましょう。")
+                    } actions: {
+                        Button("単語を追加") { isShowingSettings = true }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("addFirstCard")
                     }
                 }
-                
-                Spacer()
-                
-                // バナー広告
-                BannerAdView()
-                    .frame(height: 50)
             }
-        }
-        .sheet(isPresented: $isShowingSettings) {
-            SettingsView()
-        }
-        .onChange(of: words) {
-            // 単語リストが変更されたら、インデックスをリセット
-            if currentIndex >= words.count {
-                currentIndex = 0
+            .padding()
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle("Mill")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isShowingSettings = true
+                    } label: {
+                        Label("単語管理", systemImage: "list.bullet.rectangle")
+                    }
+                    .accessibilityIdentifier("manageCards")
+                }
+            }
+            .sheet(isPresented: $isShowingSettings) { SettingsView() }
+            .onChange(of: ids, initial: true) { _, newIDs in
+                session.reconcile(with: newIDs)
             }
         }
     }
 
-    func handleTap() {
-        guard !words.isEmpty else { return }
-        
-        if isFlipped {
-            // 答えが表示されている状態から次の問題へ
-            withAnimation(.easeInOut(duration: 0.5)) {
-                rotationAngle += 180
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                if !words.isEmpty {
-                    currentIndex = (currentIndex + 1) % words.count
+    private func studyCard(_ word: Word) -> some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                Text("問題")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text(word.question)
+                    .font(.title.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("cardQuestion")
+                if session.isAnswerVisible {
+                    Divider()
+                    Text("答え").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(word.answer)
+                        .font(.title2)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("cardAnswer")
                 }
-                isFlipped = false
             }
-        } else {
-            // 問題が表示されている状態から答えを表示
-            withAnimation(.easeInOut(duration: 0.5)) {
-                isFlipped = true
-            }
+            .frame(maxWidth: .infinity)
+            .padding(28)
         }
+        .frame(maxHeight: .infinity)
+        .background(.background, in: RoundedRectangle(cornerRadius: 24))
+        .shadow(color: .primary.opacity(0.07), radius: 12, y: 4)
+    }
+
+    private func animate(_ updates: () -> Void) {
+        if reduceMotion { updates() }
+        else { withAnimation(.easeInOut(duration: 0.2), updates) }
     }
 }
 
-struct ContentView_Previews: PreviewProvider {
-    static var previews: some View {
-        ContentView()
-            .modelContainer(for: Word.self, inMemory: true)
-    }
+#Preview {
+    ContentView()
+        .modelContainer(for: Word.self, inMemory: true)
 }

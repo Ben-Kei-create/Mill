@@ -1,0 +1,52 @@
+import XCTest
+
+final class MillUITests: XCTestCase {
+    func testCreateRevealAndCycleCard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing"]
+        app.launch()
+        XCTAssertTrue(app.buttons["addFirstCard"].waitForExistence(timeout: 10))
+        app.buttons["addFirstCard"].tap()
+        let question = app.descendants(matching: .any)["newQuestion"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.tap()
+        question.typeText("Capital?")
+        let answer = app.descendants(matching: .any)["newAnswer"].firstMatch
+        answer.tap()
+        answer.typeText("Tokyo")
+        app.buttons["saveCard"].tap()
+        XCTAssertTrue(app.staticTexts["Capital?"].waitForExistence(timeout: 5))
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(app.staticTexts["cardQuestion"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["cardAnswer"].exists)
+        app.buttons["revealAnswer"].tap()
+        XCTAssertTrue(app.staticTexts["cardAnswer"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["cardAnswer"].label, "Tokyo")
+        app.buttons["nextCard"].tap()
+        XCTAssertTrue(app.buttons["revealAnswer"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["cardAnswer"].exists)
+    }
+
+    func testDeleteCurrentCardReturnsToEmptyState() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing"]
+        app.launch()
+        app.buttons["addFirstCard"].tap()
+        let question = app.descendants(matching: .any)["newQuestion"].firstMatch
+        question.tap()
+        question.typeText("Q")
+        let answer = app.descendants(matching: .any)["newAnswer"].firstMatch
+        answer.tap()
+        answer.typeText("A")
+        app.buttons["saveCard"].tap()
+        let row = app.staticTexts["Q"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.swipeLeft()
+        // The system delete control is localized; its identifier or visible text may differ.
+        let delete = app.buttons.matching(NSPredicate(format: "label IN %@", ["Delete", "削除"])).firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(app.buttons["addFirstCard"].waitForExistence(timeout: 5))
+    }
+}
