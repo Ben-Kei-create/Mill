@@ -114,6 +114,7 @@ struct SettingsView: View {
                             }
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("manageCardRow")
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             if !selectionMode { Button("複製") { duplicateDraft(word) }.tint(.blue) }
                         }

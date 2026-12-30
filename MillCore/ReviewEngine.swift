@@ -62,6 +62,12 @@ public struct ReviewSession: Equatable, Codable {
 }
 
 public enum ReviewEngine {
+    /// Planning estimate only; does not impose a timer on the learner.
+    public static func estimatedMinutes(cardCount: Int) -> Int {
+        guard cardCount > 0 else { return 0 }
+        return (cardCount - 1) / 4 + 1
+    }
+
     public static func latest(_ history: [ReviewEntry], for key: ReviewKey) -> ReviewEntry? {
         history.filter { $0.key == key }.max(by: chronological)
     }

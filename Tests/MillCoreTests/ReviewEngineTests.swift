@@ -56,4 +56,11 @@ final class ReviewEngineTests: XCTestCase {
         XCTAssertEqual(ReviewEngine.newCountToday(history: [entry], now: now, calendar: calendar), 1)
         XCTAssertEqual(ReviewEngine.newCountToday(history: [entry], now: now.addingTimeInterval(600), calendar: calendar), 0)
     }
+    func testPlanningEstimateHasNoMinimumForEmptySession() {
+        XCTAssertEqual(ReviewEngine.estimatedMinutes(cardCount: 0), 0)
+        XCTAssertEqual(ReviewEngine.estimatedMinutes(cardCount: 1), 1)
+        XCTAssertEqual(ReviewEngine.estimatedMinutes(cardCount: 4), 1)
+        XCTAssertEqual(ReviewEngine.estimatedMinutes(cardCount: 5), 2)
+        XCTAssertEqual(ReviewEngine.estimatedMinutes(cardCount: 20), 5)
+    }
 }

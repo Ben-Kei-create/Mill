@@ -39,7 +39,7 @@ final class MillUITests: XCTestCase {
         answer.tap()
         answer.typeText("A")
         app.buttons["saveCard"].tap()
-        let row = app.staticTexts["Q"]
+        let row = app.buttons["manageCardRow"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.swipeLeft()
         // The system delete control is localized; its identifier or visible text may differ.
@@ -69,6 +69,17 @@ final class MillUITests: XCTestCase {
         start.tap()
         let correct = app.buttons["reviewRate_correct"]
         XCTAssertFalse(correct.exists)
+        XCTAssertFalse(app.staticTexts["reviewBack"].exists)
+        app.buttons["reviewReveal"].tap()
+        XCTAssertTrue(correct.waitForExistence(timeout: 5))
+        correct.tap()
+        XCTAssertTrue(app.staticTexts["セッション完了"].waitForExistence(timeout: 5))
+        let undo = app.buttons["undoReview"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        undo.tap()
+        XCTAssertTrue(app.buttons["reviewReveal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["reviewBack"].exists)
+        XCTAssertFalse(undo.exists)
         app.buttons["reviewReveal"].tap()
         XCTAssertTrue(correct.waitForExistence(timeout: 5))
         correct.tap()

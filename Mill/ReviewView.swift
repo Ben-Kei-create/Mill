@@ -6,6 +6,8 @@ struct ReviewView: View {
     let candidateIDs: Set<UUID>
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Query private var words: [Word]
     @Query private var logs: [ReviewLog]
     @AppStorage("review.newLimit") private var newLimit = 10
@@ -16,6 +18,7 @@ struct ReviewView: View {
     @State private var revealedID: UUID?
     @State private var now = Date()
     @State private var error: String?
+    @State private var undoLogID: UUID?
 
     private var direction: ReviewDirection { ReviewDirection(rawValue: directionValue) ?? .forward }
     private var activeWords: [Word] { words.filter { $0.deletedAt == nil && $0.stableID != nil } }
@@ -39,6 +42,7 @@ struct ReviewView: View {
                         study(card, id: id, session: session)
                     } else {
                         ContentUnavailableView("セッション完了", systemImage: "checkmark.circle", description: Text("回答済みのカードは次の復習時刻まで待機します。"))
+                        undoButton(session)
                         Button("復習の設定に戻る", action: clearSession).buttonStyle(.borderedProminent)
                     }
                 } else {
@@ -71,12 +75,15 @@ struct ReviewView: View {
             Text("今日の新規学習：\(ReviewEngine.newCountToday(history: history, now: now, calendar: .current))件")
                 .font(.subheadline)
             LabeledContent("今回の対象", value: "\(plan.count)件（最大20件）")
+            if !plan.isEmpty { LabeledContent("所要時間の目安", value: "約\(ReviewEngine.estimatedMinutes(cardCount: plan.count))分") }
+            Text("1枚15秒として計算した目安です。自分のペースで進められます。")
+                .font(.caption).foregroundStyle(.secondary)
             Button("復習を始める") {
                 now = Date()
                 let ids = plan
                 guard !ids.isEmpty else { return }
                 let next = ReviewSession(direction: direction, cardIDs: ids)
-                do { savedSession = try JSONEncoder().encode(next); session = next; justRated = []; revealedID = nil }
+                do { savedSession = try JSONEncoder().encode(next); session = next; justRated = []; revealedID = nil; undoLogID = nil }
                 catch { self.error = "セッションを開始できません。もう一度お試しください。" }
             }.buttonStyle(.borderedProminent).controlSize(.large).disabled(plan.isEmpty)
                 .accessibilityIdentifier("startReview")
@@ -97,25 +104,40 @@ struct ReviewView: View {
             }.foregroundStyle(.secondary)
             ProgressView(value: Double(session.cardIDs.count - pending.count), total: Double(max(1, session.cardIDs.count)))
             VStack(alignment: .leading, spacing: 16) {
-                Text(reverse ? "答えから問題を思い出す" : "答えを思い出す").foregroundStyle(.secondary).font(.caption)
-                Text(reverse ? card.answer : card.question).font(.title2.weight(.semibold)).textSelection(.enabled)
+                Label(revealedID == id ? "裏面・答え" : "表面・思い出す", systemImage: revealedID == id ? "checkmark.circle" : "questionmark.circle")
+                    .foregroundStyle(.secondary).font(.caption.weight(.semibold))
                 if revealedID == id {
+                    Text(reverse ? card.question : card.answer).font(.title2.weight(.semibold)).textSelection(.enabled)
+                        .accessibilityIdentifier("reviewBack")
                     Divider()
-                    Text(reverse ? card.question : card.answer).font(.title2).textSelection(.enabled)
+                    Text("出題：\(reverse ? card.answer : card.question)").font(.subheadline).foregroundStyle(.secondary)
                     if let example = card.example, !example.isEmpty { Text(example).foregroundStyle(.secondary) }
+                } else {
+                    Text(reverse ? card.answer : card.question).font(.title2.weight(.semibold)).textSelection(.enabled)
+                        .accessibilityIdentifier("reviewFront")
                 }
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+                .simultaneousGesture(DragGesture(minimumDistance: 35).onEnded { value in
+                    guard !voiceOver, revealedID == id, abs(value.translation.width) >= 90,
+                          abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                    rate(value.translation.width > 0 ? .correct : .again, id: id, session: session)
+                })
             if revealedID != id {
-                Button("答えを確認する") { revealedID = id }.buttonStyle(.borderedProminent).controlSize(.large)
+                Button("答えを確認する") {
+                    if reduceMotion { revealedID = id }
+                    else { withAnimation(.easeInOut(duration: 0.18)) { revealedID = id } }
+                }.buttonStyle(.borderedProminent).controlSize(.large)
                     .accessibilityIdentifier("reviewReveal")
             } else {
                 Text("答えを見る前に思い出せましたか？").font(.headline)
                 ratingButton("思い出せなかった", detail: "数分後に再挑戦", rating: .again, id: id, session: session)
                 ratingButton("難しかった", detail: "間隔を短めに", rating: .hard, id: id, session: session)
                 ratingButton("思い出せた", detail: "次の復習間隔を延ばす", rating: .correct, id: id, session: session)
+                if !voiceOver { Text("カードを左へスワイプ：思い出せなかった。右へ：思い出せた。ボタンでも評価できます。").font(.caption).foregroundStyle(.secondary) }
             }
-            Text("戻っても未回答カードから復習を再開できます。").font(.caption).foregroundStyle(.secondary)
+            undoButton(session)
+            Label("回答は端末に保存済み・途中から再開できます", systemImage: "checkmark.circle").font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -136,9 +158,30 @@ struct ReviewView: View {
         context.insert(ReviewLog(entry))
         do {
             try context.save()
-            justRated.insert(id); revealedID = nil; now = stamp
+            justRated.insert(id); revealedID = nil; now = stamp; undoLogID = entry.id
         } catch {
             context.rollback(); self.error = "回答を記録できなかったためカードは進めていません。再度お試しください。"
+        }
+    }
+
+    @ViewBuilder
+    private func undoButton(_ session: ReviewSession) -> some View {
+        if let undoLogID, logs.contains(where: { $0.id == undoLogID && $0.sessionID == session.id }) {
+            Button("直前の評価を取り消す") { undoLast(session) }
+                .buttonStyle(.bordered).accessibilityIdentifier("undoReview")
+        }
+    }
+
+    private func undoLast(_ session: ReviewSession) {
+        guard let undoLogID, let record = logs.first(where: { $0.id == undoLogID && $0.sessionID == session.id }),
+              activeWords.contains(where: { $0.stableID == record.cardID }) else { return }
+        let cardID = record.cardID
+        context.delete(record)
+        do {
+            try context.save()
+            justRated.remove(cardID); self.undoLogID = nil; revealedID = nil; now = Date()
+        } catch {
+            context.rollback(); self.error = "評価を取り消せませんでした。回答記録は保持されています。"
         }
     }
 
@@ -149,5 +192,5 @@ struct ReviewView: View {
         if session == nil { savedSession = Data() }
     }
 
-    private func clearSession() { savedSession = Data(); session = nil; justRated = []; revealedID = nil; now = Date() }
+    private func clearSession() { savedSession = Data(); session = nil; justRated = []; revealedID = nil; undoLogID = nil; now = Date() }
 }

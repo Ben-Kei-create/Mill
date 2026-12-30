@@ -9,8 +9,11 @@ struct ContentView: View {
     @State private var selectedTag: String?
     @State private var importantOnly = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.modelContext) private var context
     @State private var session = CardSession<PersistentIdentifier>()
     @State private var isShowingSettings = false
+    @State private var showCSV = false
+    @State private var sampleError = false
 
     private var allTags: [String] {
         Array(Set(words.filter { $0.deletedAt == nil }.flatMap { DraftRules.normalizedTags($0.tags ?? "") })).sorted()
@@ -85,6 +88,10 @@ struct ContentView: View {
                         Button("単語を追加") { isShowingSettings = true }
                             .buttonStyle(.borderedProminent)
                             .accessibilityIdentifier("addFirstCard")
+                        if words.allSatisfy({ $0.deletedAt != nil }), !decks.isEmpty {
+                            Button("サンプルカードを作る", action: addSample).buttonStyle(.bordered)
+                            Button("CSVから取り込む") { showCSV = true }.buttonStyle(.bordered)
+                        }
                     }
                 }
             }
@@ -104,6 +111,8 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $isShowingSettings) { SettingsView() }
+            .sheet(isPresented: $showCSV) { if let deck = decks.first { CSVImportView(deckID: deck.id, deckName: deck.name) } }
+            .alert("サンプルを保存できませんでした", isPresented: $sampleError) { Button("OK", role: .cancel) {} }
             .onChange(of: allTags) { _, tags in
                 if let selectedTag, !tags.contains(selectedTag) { self.selectedTag = nil }
             }
@@ -111,6 +120,14 @@ struct ContentView: View {
                 session.reconcile(with: newIDs)
             }
         }
+    }
+
+    private func addSample() {
+        guard words.allSatisfy({ $0.deletedAt != nil }), let deck = decks.first else { return }
+        context.insert(Word(question: "日本の首都は？", answer: "東京", deckID: deck.id,
+                            sortOrder: CardStore.nextOrder(in: words, deckID: deck.id)))
+        do { try context.save(); selectedDeckID = nil; selectedTag = nil; importantOnly = false }
+        catch { context.rollback(); sampleError = true }
     }
 
     private func studyCard(_ word: Word) -> some View {
