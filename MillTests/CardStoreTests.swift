@@ -1,11 +1,12 @@
 import XCTest
 import SwiftData
+import MillCore
 @testable import Mill
 
 @MainActor
 final class CardStoreTests: XCTestCase {
     private func memoryStore() throws -> ModelContainer {
-        try ModelContainer(for: Word.self, Deck.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        try ModelContainer(for: Word.self, Deck.self, ReviewLog.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }
 
     func testPrepareBackfillsLegacyShapeWithoutErasingContent() throws {
@@ -75,5 +76,19 @@ final class CardStoreTests: XCTestCase {
         XCTAssertNotNil(a.stableID)
         XCTAssertNotNil(b.stableID)
         XCTAssertNotEqual(a.stableID, b.stableID)
+    }
+    func testReviewLogRoundTripAndTrashKeepsHistory() throws {
+        let container = try memoryStore()
+        let context = container.mainContext
+        let card = Word(question: "Q", answer: "A")
+        context.insert(card)
+        let key = ReviewKey(cardID: try XCTUnwrap(card.stableID), direction: .reverse)
+        let entry = ReviewEngine.rate(key: key, sessionID: UUID(), rating: .hard, history: [], now: Date(timeIntervalSince1970: 1_800_000_000), calendar: Calendar(identifier: .gregorian))
+        context.insert(ReviewLog(entry))
+        try context.save()
+        card.deletedAt = Date()
+        try context.save()
+        XCTAssertEqual(try context.fetch(FetchDescriptor<ReviewLog>()).compactMap(\.entry), [entry])
+        XCTAssertEqual(card.stableID, key.cardID)
     }
 }

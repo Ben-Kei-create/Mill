@@ -48,6 +48,14 @@ struct ContentView: View {
                         .toggleStyle(.switch)
                 }
                 .font(.subheadline)
+                NavigationLink {
+                    ReviewView(candidateIDs: Set(studyWords.compactMap(\.stableID)))
+                } label: {
+                    Label("今日の復習", systemImage: "calendar.badge.clock")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("reviewHome")
                 if let word = currentWord {
                     Text("\((ids.firstIndex(of: word.persistentModelID) ?? 0) + 1) / \(studyWords.count)")
                         .font(.subheadline.monospacedDigit())
@@ -146,5 +154,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [Word.self, Deck.self], inMemory: true)
+        .modelContainer(for: [Word.self, Deck.self, ReviewLog.self], inMemory: true)
 }

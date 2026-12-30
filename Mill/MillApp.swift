@@ -34,8 +34,13 @@ struct MillApp: App {
     private func loadContainer() {
         do {
             let temporary = ProcessInfo.processInfo.arguments.contains("--ui-testing")
+            if temporary {
+                UserDefaults.standard.removeObject(forKey: "review.session.v1")
+                UserDefaults.standard.removeObject(forKey: "review.direction")
+                UserDefaults.standard.removeObject(forKey: "review.newLimit")
+            }
             let config = ModelConfiguration(isStoredInMemoryOnly: temporary)
-            let loaded = try ModelContainer(for: Word.self, Deck.self, configurations: config)
+            let loaded = try ModelContainer(for: Word.self, Deck.self, ReviewLog.self, configurations: config)
             try CardStore.prepare(loaded.mainContext)
             container = loaded
         } catch {

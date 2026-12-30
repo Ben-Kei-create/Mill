@@ -49,4 +49,31 @@ final class MillUITests: XCTestCase {
         app.buttons["閉じる"].tap()
         XCTAssertTrue(app.buttons["addFirstCard"].waitForExistence(timeout: 5))
     }
+    func testReviewRequiresRevealThenRecordsRating() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing"]
+        app.launch()
+        XCTAssertTrue(app.buttons["addFirstCard"].waitForExistence(timeout: 10))
+        app.buttons["addFirstCard"].tap()
+        let question = app.descendants(matching: .any)["newQuestion"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.tap(); question.typeText("Q")
+        let answer = app.descendants(matching: .any)["newAnswer"].firstMatch
+        answer.tap(); answer.typeText("A")
+        app.buttons["saveCard"].tap()
+        XCTAssertTrue(app.staticTexts["Q"].waitForExistence(timeout: 5))
+        app.buttons["閉じる"].tap()
+        app.buttons["reviewHome"].tap()
+        let start = app.buttons["startReview"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        let correct = app.buttons["reviewRate_correct"]
+        XCTAssertFalse(correct.exists)
+        app.buttons["reviewReveal"].tap()
+        XCTAssertTrue(correct.waitForExistence(timeout: 5))
+        correct.tap()
+        XCTAssertTrue(app.staticTexts["セッション完了"].waitForExistence(timeout: 5))
+        app.buttons["復習の設定に戻る"].tap()
+        XCTAssertFalse(start.isEnabled)
+    }
 }
