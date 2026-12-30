@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var session = CardSession<PersistentIdentifier>()
     @State private var isShowingSettings = false
     @State private var showCSV = false
+    @State private var showDataExport = false
     @State private var sampleError = false
 
     private var allTags: [String] {
@@ -36,117 +37,142 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 24) {
-                Picker("単語帳", selection: $selectedDeckID) {
-                    Text("すべてのカード").tag(UUID?.none)
-                    ForEach(decks) { deck in Label(deck.name, systemImage: DeckAppearance.icon(deck.iconName)).tag(Optional(deck.id)) }
-                }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier("studyDeckPicker")
-                HStack {
-                    if !allTags.isEmpty {
-                        Picker("タグ", selection: $selectedTag) {
-                            Text("すべてのタグ").tag(String?.none)
-                            ForEach(allTags, id: \.self) { tag in Text(tag).tag(Optional(tag)) }
-                        }
-                        .pickerStyle(.menu)
+        observeHome
+    }
+
+    private var homeContent: some View {
+        VStack(spacing: 24) {
+            Picker("単語帳", selection: $selectedDeckID) {
+                Text("すべてのカード").tag(UUID?.none)
+                ForEach(decks) { deck in Label(deck.name, systemImage: DeckAppearance.icon(deck.iconName)).tag(Optional(deck.id)) }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("studyDeckPicker")
+            HStack {
+                if !allTags.isEmpty {
+                    Picker("タグ", selection: $selectedTag) {
+                        Text("すべてのタグ").tag(String?.none)
+                        ForEach(allTags, id: \.self) { tag in Text(tag).tag(Optional(tag)) }
                     }
-                    Toggle("重要のみ", isOn: $importantOnly)
-                        .toggleStyle(.switch)
+                    .pickerStyle(.menu)
                 }
-                .font(.subheadline)
-                NavigationLink {
-                    ReviewView(candidateIDs: Set(studyWords.compactMap(\.stableID)))
-                } label: {
-                    Label("今日の復習", systemImage: "calendar.badge.clock")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("reviewHome")
-                NavigationLink {
-                    ProgressDashboard()
-                } label: { Label("学習の記録", systemImage: "chart.bar.xaxis").frame(maxWidth: .infinity) }
-                    .buttonStyle(.bordered).accessibilityIdentifier("progressHome")
-                if let word = currentWord {
-                    Text("\((ids.firstIndex(of: word.persistentModelID) ?? 0) + 1) / \(studyWords.count)")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    studyCard(word)
-                    if session.isAnswerVisible {
-                        Button("次のカード") {
-                            animate { _ = session.advance(from: word.persistentModelID, in: ids) }
-                        }
-                        .accessibilityIdentifier("nextCard")
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                    } else {
-                        Button("答えを見る") {
-                            animate { _ = session.reveal(id: word.persistentModelID) }
-                        }
-                        .accessibilityIdentifier("revealAnswer")
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
+                Toggle("重要のみ", isOn: $importantOnly)
+                    .toggleStyle(.switch)
+            }
+            .font(.subheadline)
+            NavigationLink {
+                ReviewView(candidateIDs: Set(studyWords.compactMap(\.stableID)))
+            } label: {
+                Label("今日の復習", systemImage: "calendar.badge.clock")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("reviewHome")
+            NavigationLink {
+                ProgressDashboard()
+            } label: { Label("学習の記録", systemImage: "chart.bar.xaxis").frame(maxWidth: .infinity) }
+                .buttonStyle(.bordered).accessibilityIdentifier("progressHome")
+            if let word = currentWord {
+                Text("\((ids.firstIndex(of: word.persistentModelID) ?? 0) + 1) / \(studyWords.count)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                studyCard(word)
+                if session.isAnswerVisible {
+                    Button("次のカード") {
+                        animate { _ = session.advance(from: word.persistentModelID, in: ids) }
                     }
+                    .accessibilityIdentifier("nextCard")
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                 } else {
-                    ContentUnavailableView {
-                        Label("対象のカードがありません", systemImage: "rectangle.on.rectangle")
-                    } description: {
-                        Text("フィルタを解除するか、質問と答えを登録して学習を始めましょう。")
-                    } actions: {
-                        Button("単語を追加") { isShowingSettings = true }
-                            .buttonStyle(.borderedProminent)
-                            .accessibilityIdentifier("addFirstCard")
-                        if words.allSatisfy({ $0.deletedAt != nil }), !decks.isEmpty {
-                            Button("サンプルカードを作る", action: addSample).buttonStyle(.bordered)
-                            Button("CSVから取り込む") { showCSV = true }.buttonStyle(.bordered)
-                        }
+                    Button("答えを見る") {
+                        animate { _ = session.reveal(id: word.persistentModelID) }
+                    }
+                    .accessibilityIdentifier("revealAnswer")
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                }
+            } else {
+                ContentUnavailableView {
+                    Label("対象のカードがありません", systemImage: "rectangle.on.rectangle")
+                } description: {
+                    Text("フィルタを解除するか、質問と答えを登録して学習を始めましょう。")
+                } actions: {
+                    Button("単語を追加") { isShowingSettings = true }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("addFirstCard")
+                    if words.allSatisfy({ $0.deletedAt != nil }), !decks.isEmpty {
+                        Button("サンプルカードを作る", action: addSample).buttonStyle(.bordered)
+                        Button("CSVから取り込む") { showCSV = true }.buttonStyle(.bordered)
                     }
                 }
             }
-            .padding()
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Mill")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showReminderSettings = true } label: {
-                        Label("復習通知", systemImage: "bell")
-                    }.accessibilityIdentifier("reviewReminderSettings")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isShowingSettings = true
-                    } label: {
-                        Label("単語管理", systemImage: "list.bullet.rectangle")
-                    }
-                    .accessibilityIdentifier("manageCards")
-                }
+        }
+    }
+
+    private var navigationHome: some View {
+        homeContent
+        .padding()
+        .frame(maxWidth: 640)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(uiColor: .systemGroupedBackground))
+        .navigationTitle("Mill")
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarLeading) {
+                Button { showReminderSettings = true } label: {
+                    Label("復習通知", systemImage: "bell")
+                }.accessibilityIdentifier("reviewReminderSettings")
+                Button { showDataExport = true } label: {
+                    Label("データ保存", systemImage: "square.and.arrow.up")
+                }.accessibilityIdentifier("dataExport")
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    isShowingSettings = true
+                } label: {
+                    Label("単語管理", systemImage: "list.bullet.rectangle")
+                }
+                .accessibilityIdentifier("manageCards")
+            }
+        }
+    }
+
+    private var sheetHome: some View {
+        NavigationStack { navigationHome }
             .sheet(isPresented: $showReminderSettings, onDismiss: consumeReminder) { ReviewReminderView() }
             .sheet(isPresented: $showReminderReview, onDismiss: { reminderRoute = nil; consumeReminder() }) {
-                if let route = reminderRoute {
-                    NavigationStack {
-                        ReviewView(candidateIDs: reminderIDs(route), sessionStorageKey: ReviewReminderPlan.sessionStorageKey(route))
-                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { showReminderReview = false } } }
-                    }
-                }
+                reminderReview
             }
-            .onAppear(perform: consumeReminder)
-            .onChange(of: reminderDelegate.pendingRoute) { _, _ in consumeReminder() }
-            .alert("通知の単語帳が見つかりません", isPresented: $missingReminderDeck) {
-                Button("閉じる", role: .cancel) {}
-            } message: { Text("別の単語帳を選んで通知設定を更新してください。") }
-            .sheet(isPresented: $isShowingSettings, onDismiss: consumeReminder) { SettingsView() }
-            .sheet(isPresented: $showCSV, onDismiss: consumeReminder) { if let deck = decks.first { CSVImportView(deckID: deck.id, deckName: deck.name) } }
-            .alert("サンプルを保存できませんでした", isPresented: $sampleError) { Button("OK", role: .cancel) {} }
-            .onChange(of: allTags) { _, tags in
-                if let selectedTag, !tags.contains(selectedTag) { self.selectedTag = nil }
+                .sheet(isPresented: $isShowingSettings, onDismiss: consumeReminder) { SettingsView() }
+            .sheet(isPresented: $showCSV, onDismiss: consumeReminder) {
+                if let deck = decks.first { CSVImportView(deckID: deck.id, deckName: deck.name) }
             }
-            .onChange(of: ids, initial: true) { _, newIDs in
-                session.reconcile(with: newIDs)
+            .sheet(isPresented: $showDataExport, onDismiss: consumeReminder) { DataExportView() }
+    }
+
+    @ViewBuilder
+    private var reminderReview: some View {
+        if let route = reminderRoute {
+            NavigationStack {
+                ReviewView(candidateIDs: reminderIDs(route), sessionStorageKey: ReviewReminderPlan.sessionStorageKey(route))
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { showReminderReview = false } } }
             }
+        }
+    }
+
+    private var observeHome: some View {
+        sheetHome
+        .onAppear(perform: consumeReminder)
+        .onChange(of: reminderDelegate.pendingRoute) { _, _ in consumeReminder() }
+        .alert("通知の単語帳が見つかりません", isPresented: $missingReminderDeck) {
+            Button("閉じる", role: .cancel) {}
+        } message: { Text("別の単語帳を選んで通知設定を更新してください。") }
+        .alert("サンプルを保存できませんでした", isPresented: $sampleError) { Button("OK", role: .cancel) {} }
+        .onChange(of: allTags) { _, tags in
+            if let selectedTag, !tags.contains(selectedTag) { self.selectedTag = nil }
+        }
+        .onChange(of: ids, initial: true) { _, newIDs in
+            session.reconcile(with: newIDs)
         }
     }
 
@@ -156,7 +182,7 @@ struct ContentView: View {
     }
 
     private func consumeReminder() {
-        guard !showReminderSettings, !isShowingSettings, !showCSV, !showReminderReview,
+        guard !showReminderSettings, !isShowingSettings, !showCSV, !showDataExport, !showReminderReview,
               let route = reminderDelegate.pendingRoute else { return }
         reminderDelegate.pendingRoute = nil
         guard route == "all" || decks.contains(where: { $0.id == UUID(uuidString: route) }) else {
