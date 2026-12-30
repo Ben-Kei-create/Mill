@@ -69,6 +69,6 @@ struct DeckEditorView: View {
         }
         deck.name = trimmed; deck.colorName = color; deck.iconName = icon
         do { try context.save(); dismiss() }
-        catch { context.rollback(); error = "変更は保存されませんでした。再度お試しください。" }
+        catch { context.rollback(); self.error = "変更は保存されませんでした。再度お試しください。" }
     }
 }
