@@ -4,6 +4,7 @@ import MillCore
 
 struct ReviewView: View {
     let candidateIDs: Set<UUID>
+    private let scopedSession: Bool
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,8 +28,10 @@ struct ReviewView: View {
     @State private var activeSince: Date?
     @State private var activeUptime: TimeInterval?
 
-    init(candidateIDs: Set<UUID>, initialWeakOnly: Bool = false) {
+    init(candidateIDs: Set<UUID>, initialWeakOnly: Bool = false, sessionStorageKey: String = "review.session.v1") {
         self.candidateIDs = candidateIDs
+        scopedSession = sessionStorageKey != "review.session.v1"
+        _savedSession = AppStorage(wrappedValue: Data(), sessionStorageKey)
         _weakOnly = State(initialValue: initialWeakOnly)
     }
 
@@ -43,7 +46,9 @@ struct ReviewView: View {
         }, direction: direction, history: history, now: now, calendar: .current, dailyNewLimit: weakOnly ? 0 : newLimit, sessionLimit: weakOnly ? 10 : 20)
     }
     private var pending: [UUID] {
-        session?.pending(availableIDs: Set(activeWords.compactMap(\.stableID)), history: history)
+        let activeIDs = Set(activeWords.compactMap(\.stableID))
+        let available = scopedSession ? activeIDs.intersection(candidateIDs) : activeIDs
+        return session?.pending(availableIDs: available, history: history)
             .filter { !justRated.contains($0) } ?? []
     }
 

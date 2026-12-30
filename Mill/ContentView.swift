@@ -10,6 +10,11 @@ struct ContentView: View {
     @State private var importantOnly = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var context
+    @EnvironmentObject private var reminderDelegate: ReviewReminderDelegate
+    @State private var showReminderSettings = false
+    @State private var reminderRoute: String?
+    @State private var showReminderReview = false
+    @State private var missingReminderDeck = false
     @State private var session = CardSession<PersistentIdentifier>()
     @State private var isShowingSettings = false
     @State private var showCSV = false
@@ -105,6 +110,11 @@ struct ContentView: View {
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("Mill")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showReminderSettings = true } label: {
+                        Label("復習通知", systemImage: "bell")
+                    }.accessibilityIdentifier("reviewReminderSettings")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         isShowingSettings = true
@@ -114,8 +124,22 @@ struct ContentView: View {
                     .accessibilityIdentifier("manageCards")
                 }
             }
-            .sheet(isPresented: $isShowingSettings) { SettingsView() }
-            .sheet(isPresented: $showCSV) { if let deck = decks.first { CSVImportView(deckID: deck.id, deckName: deck.name) } }
+            .sheet(isPresented: $showReminderSettings, onDismiss: consumeReminder) { ReviewReminderView() }
+            .sheet(isPresented: $showReminderReview, onDismiss: { reminderRoute = nil; consumeReminder() }) {
+                if let route = reminderRoute {
+                    NavigationStack {
+                        ReviewView(candidateIDs: reminderIDs(route), sessionStorageKey: ReviewReminderPlan.sessionStorageKey(route))
+                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { showReminderReview = false } } }
+                    }
+                }
+            }
+            .onAppear(perform: consumeReminder)
+            .onChange(of: reminderDelegate.pendingRoute) { _, _ in consumeReminder() }
+            .alert("通知の単語帳が見つかりません", isPresented: $missingReminderDeck) {
+                Button("閉じる", role: .cancel) {}
+            } message: { Text("別の単語帳を選んで通知設定を更新してください。") }
+            .sheet(isPresented: $isShowingSettings, onDismiss: consumeReminder) { SettingsView() }
+            .sheet(isPresented: $showCSV, onDismiss: consumeReminder) { if let deck = decks.first { CSVImportView(deckID: deck.id, deckName: deck.name) } }
             .alert("サンプルを保存できませんでした", isPresented: $sampleError) { Button("OK", role: .cancel) {} }
             .onChange(of: allTags) { _, tags in
                 if let selectedTag, !tags.contains(selectedTag) { self.selectedTag = nil }
@@ -124,6 +148,22 @@ struct ContentView: View {
                 session.reconcile(with: newIDs)
             }
         }
+    }
+
+    private func reminderIDs(_ route: String) -> Set<UUID> {
+        let deck = UUID(uuidString: route)
+        return Set(words.filter { $0.deletedAt == nil && (route == "all" || $0.deckID == deck) }.compactMap(\.stableID))
+    }
+
+    private func consumeReminder() {
+        guard !showReminderSettings, !isShowingSettings, !showCSV, !showReminderReview,
+              let route = reminderDelegate.pendingRoute else { return }
+        reminderDelegate.pendingRoute = nil
+        guard route == "all" || decks.contains(where: { $0.id == UUID(uuidString: route) }) else {
+            missingReminderDeck = true; return
+        }
+        reminderRoute = route
+        showReminderReview = true
     }
 
     private func addSample() {
@@ -176,4 +216,5 @@ struct ContentView: View {
 #Preview {
     ContentView()
         .modelContainer(for: [Word.self, Deck.self, ReviewLog.self], inMemory: true)
+        .environmentObject(ReviewReminderDelegate())
 }

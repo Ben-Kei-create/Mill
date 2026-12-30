@@ -3,6 +3,7 @@ import SwiftData
 
 @main
 struct MillApp: App {
+    @UIApplicationDelegateAdaptor(ReviewReminderDelegate.self) private var reminderDelegate
     @State private var container: ModelContainer?
     @State private var attemptedLoad = false
 
@@ -10,7 +11,7 @@ struct MillApp: App {
         WindowGroup {
             Group {
                 if let container {
-                    ContentView().modelContainer(container)
+                    ContentView().modelContainer(container).environmentObject(reminderDelegate)
                 } else if !attemptedLoad {
                     ProgressView("カードを読み込んでいます")
                 } else {
