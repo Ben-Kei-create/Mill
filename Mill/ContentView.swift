@@ -59,6 +59,10 @@ struct ContentView: View {
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("reviewHome")
+                NavigationLink {
+                    ProgressDashboard()
+                } label: { Label("学習の記録", systemImage: "chart.bar.xaxis").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered).accessibilityIdentifier("progressHome")
                 if let word = currentWord {
                     Text("\((ids.firstIndex(of: word.persistentModelID) ?? 0) + 1) / \(studyWords.count)")
                         .font(.subheadline.monospacedDigit())

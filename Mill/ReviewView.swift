@@ -13,21 +13,31 @@ struct ReviewView: View {
     @AppStorage("review.newLimit") private var newLimit = 10
     @AppStorage("review.direction") private var directionValue = ReviewDirection.forward.rawValue
     @AppStorage("review.session.v1") private var savedSession = Data()
+    @AppStorage("review.studyTimes.v1") private var studyTimes = Data()
     @State private var session: ReviewSession?
     @State private var justRated: Set<UUID> = []
     @State private var revealedID: UUID?
     @State private var now = Date()
     @State private var error: String?
     @State private var undoLogID: UUID?
+    @State private var weakOnly: Bool
+    @State private var activeSince: Date?
+    @State private var activeUptime: TimeInterval?
+
+    init(candidateIDs: Set<UUID>, initialWeakOnly: Bool = false) {
+        self.candidateIDs = candidateIDs
+        _weakOnly = State(initialValue: initialWeakOnly)
+    }
 
     private var direction: ReviewDirection { ReviewDirection(rawValue: directionValue) ?? .forward }
     private var activeWords: [Word] { words.filter { $0.deletedAt == nil && $0.stableID != nil } }
     private var history: [ReviewEntry] { logs.compactMap(\.entry) }
     private var plan: [UUID] {
-        ReviewEngine.plan(candidates: activeWords.compactMap { word in
-            guard let id = word.stableID, candidateIDs.contains(id) else { return nil }
+        let weak = ReviewStatistics.weakKeys(history, direction: direction)
+        return ReviewEngine.plan(candidates: activeWords.compactMap { word in
+            guard let id = word.stableID, candidateIDs.contains(id), !weakOnly || weak.contains(id) else { return nil }
             return ReviewCandidate(id: id, importance: word.importance ?? 0)
-        }, direction: direction, history: history, now: now, calendar: .current, dailyNewLimit: newLimit)
+        }, direction: direction, history: history, now: now, calendar: .current, dailyNewLimit: weakOnly ? 0 : newLimit, sessionLimit: weakOnly ? 10 : 20)
     }
     private var pending: [UUID] {
         session?.pending(availableIDs: Set(activeWords.compactMap(\.stableID)), history: history)
@@ -54,8 +64,12 @@ struct ReviewView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("今日の復習")
-        .onAppear { now = Date(); restoreSession() }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { now = Date() } }
+        .onAppear { now = Date(); restoreSession(); updateClock() }
+        .onDisappear { stopClock() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { now = Date(); updateClock() } else { stopClock() }
+        }
+        .onChange(of: pending.isEmpty) { _, _ in updateClock() }
         .alert("保存できませんでした", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("閉じる", role: .cancel) { error = nil }
         } message: { Text(error ?? "") }
@@ -69,12 +83,14 @@ struct ReviewView: View {
                 Text("問題 → 答え").tag(ReviewDirection.forward.rawValue)
                 Text("答え → 問題").tag(ReviewDirection.reverse.rawValue)
             }.pickerStyle(.segmented)
+            Toggle("苦手のみ（期限到来・最大10件）", isOn: $weakOnly)
             Stepper("新規学習の上限：\(newLimit)件 / 日", value: $newLimit, in: 0...50)
+                .disabled(weakOnly)
             Text("方向別の新規学習を合計して数えます。期限の来た復習は新規上限に含めません。")
                 .font(.caption).foregroundStyle(.secondary)
             Text("今日の新規学習：\(ReviewEngine.newCountToday(history: history, now: now, calendar: .current))件")
                 .font(.subheadline)
-            LabeledContent("今回の対象", value: "\(plan.count)件（最大20件）")
+            LabeledContent("今回の対象", value: "\(plan.count)件（最大\(weakOnly ? 10 : 20)件）")
             if !plan.isEmpty { LabeledContent("所要時間の目安", value: "約\(ReviewEngine.estimatedMinutes(cardCount: plan.count))分") }
             Text("1枚15秒として計算した目安です。自分のペースで進められます。")
                 .font(.caption).foregroundStyle(.secondary)
@@ -83,7 +99,7 @@ struct ReviewView: View {
                 let ids = plan
                 guard !ids.isEmpty else { return }
                 let next = ReviewSession(direction: direction, cardIDs: ids)
-                do { savedSession = try JSONEncoder().encode(next); session = next; justRated = []; revealedID = nil; undoLogID = nil }
+                do { savedSession = try JSONEncoder().encode(next); session = next; justRated = []; revealedID = nil; undoLogID = nil; updateClock() }
                 catch { self.error = "セッションを開始できません。もう一度お試しください。" }
             }.buttonStyle(.borderedProminent).controlSize(.large).disabled(plan.isEmpty)
                 .accessibilityIdentifier("startReview")
@@ -159,6 +175,7 @@ struct ReviewView: View {
         do {
             try context.save()
             justRated.insert(id); revealedID = nil; now = stamp; undoLogID = entry.id
+            stopClock(); updateClock()
         } catch {
             context.rollback(); self.error = "回答を記録できなかったためカードは進めていません。再度お試しください。"
         }
@@ -185,6 +202,22 @@ struct ReviewView: View {
         }
     }
 
+    private func updateClock() {
+        guard scenePhase == .active, session != nil, !pending.isEmpty else { stopClock(); return }
+        if activeSince == nil { activeSince = Date(); activeUptime = ProcessInfo.processInfo.systemUptime }
+    }
+    private func stopClock() {
+        guard let start = activeSince, let uptime = activeUptime else { return }
+        activeSince = nil; activeUptime = nil
+        let elapsed = max(0, ProcessInfo.processInfo.systemUptime - uptime)
+        let end = min(Date(), start.addingTimeInterval(elapsed))
+        // Preserve an unreadable stored ledger rather than replace it silently.
+        let ledger = studyTimes.isEmpty ? StudyTimeLedger() : (try? JSONDecoder().decode(StudyTimeLedger.self, from: studyTimes))
+        guard var value = ledger else { return }
+        value.add(from: start, to: end, calendar: .current)
+        if let encoded = try? JSONEncoder().encode(value) { studyTimes = encoded }
+    }
+
     private func restoreSession() {
         guard session == nil, !savedSession.isEmpty else { return }
         // A non-decodable plan can be abandoned without touching review history.
@@ -192,5 +225,5 @@ struct ReviewView: View {
         if session == nil { savedSession = Data() }
     }
 
-    private func clearSession() { savedSession = Data(); session = nil; justRated = []; revealedID = nil; undoLogID = nil; now = Date() }
+    private func clearSession() { stopClock(); savedSession = Data(); session = nil; justRated = []; revealedID = nil; undoLogID = nil; now = Date() }
 }
