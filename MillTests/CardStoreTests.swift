@@ -91,4 +91,27 @@ final class CardStoreTests: XCTestCase {
         XCTAssertEqual(try context.fetch(FetchDescriptor<ReviewLog>()).compactMap(\.entry), [entry])
         XCTAssertEqual(card.stableID, key.cardID)
     }
+    func testBatchMovePreservesStableIDsOrderAndHistory() throws {
+        let container = try memoryStore()
+        let context = container.mainContext
+        let a = Deck(name: "A"), b = Deck(name: "B")
+        context.insert(a); context.insert(b)
+        let first = Word(question: "same", answer: "1", deckID: a.id, sortOrder: 1)
+        let second = Word(question: "Q", answer: "2", deckID: a.id, sortOrder: 2)
+        let existing = Word(question: "same", answer: "target", deckID: b.id, sortOrder: 5)
+        for card in [first, second, existing] { context.insert(card) }
+        let stable = try XCTUnwrap(first.stableID)
+        let history = ReviewEngine.rate(key: ReviewKey(cardID: stable, direction: .forward), sessionID: UUID(), rating: .correct,
+                                        history: [], now: Date(timeIntervalSince1970: 1_800_000_000), calendar: Calendar(identifier: .gregorian))
+        context.insert(ReviewLog(history))
+        try context.save()
+        try CardStore.move([first, second], to: b.id, allWords: [first, second, existing], context: context)
+        XCTAssertEqual(first.stableID, stable)
+        XCTAssertEqual(first.deckID, b.id)
+        XCTAssertEqual(first.answer, "1")
+        XCTAssertEqual(existing.answer, "target")
+        XCTAssertEqual(CardStore.ordered([existing, first, second]).map(\.question), ["Q", "same", "same"])
+        XCTAssertEqual(try context.fetch(FetchDescriptor<ReviewLog>()).compactMap(\.entry), [history])
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Word>()), 3)
+    }
 }

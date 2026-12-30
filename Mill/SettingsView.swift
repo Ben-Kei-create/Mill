@@ -19,14 +19,24 @@ struct SettingsView: View {
     @State private var duplicateID: PersistentIdentifier?
     @State private var showDuplicate = false
     @State private var showTrash = false
+    @State private var search = ""
+    @State private var selectionMode = false
+    @State private var selectedWords = Set<PersistentIdentifier>()
+    @State private var moveTargetID: UUID?
+    @State private var showMove = false
+    @State private var showDeckEditor = false
+    @State private var showCSV = false
     @State private var errorMessage: String?
 
     private var draft: CardDraft { .init(question: newQuestion, answer: newAnswer) }
     private var editingWord: Word? { words.first { $0.persistentModelID == editingID } }
     private var duplicateWord: Word? { words.first { $0.persistentModelID == duplicateID } }
+    private var selectedDeck: Deck? { decks.first { $0.id == selectedDeckID } }
     private var filteredCards: [Word] {
-        CardStore.ordered(words.filter {
-            $0.deletedAt == nil && $0.deckID == selectedDeckID
+        let query = DraftRules.normalizedQuestion(search)
+        return CardStore.ordered(words.filter { word in
+            word.deletedAt == nil && word.deckID == selectedDeckID && (query.isEmpty ||
+                [word.question, word.answer, word.reading ?? "", word.tags ?? ""].contains { DraftRules.normalizedQuestion($0).contains(query) })
         })
     }
 
@@ -35,18 +45,28 @@ struct SettingsView: View {
             Form {
                 Section("単語帳") {
                     Picker("登録先", selection: $selectedDeckID) {
-                        ForEach(decks) { deck in Text(deck.name).tag(Optional(deck.id)) }
+                        ForEach(decks) { deck in Label(deck.name, systemImage: DeckAppearance.icon(deck.iconName)).tag(Optional(deck.id)) }
                     }
                     .accessibilityIdentifier("editDeckPicker")
+                    DisclosureGroup("単語帳の管理") {
+                    if let selectedDeck {
+                        Label(selectedDeck.name, systemImage: DeckAppearance.icon(selectedDeck.iconName))
+                            .foregroundStyle(DeckAppearance.color(selectedDeck.colorName))
+                        Button("この単語帳を編集") { showDeckEditor = true }
+                        Button("CSVから取り込む") { showCSV = true }
+                    }
                     TextField("新しい単語帳の名前", text: $newDeckName)
                     Button("単語帳を作成", action: addDeck)
-                        .disabled(DraftRules.optionalText(newDeckName) == nil)
+                        .disabled(DraftRules.optionalText(newDeckName) == nil || newDeckName.count > 80)
+                    }
                 }
                 Section(editingID == nil ? "新しいカード" : "カードを編集") {
                     TextField("質問", text: $newQuestion, axis: .vertical)
                         .accessibilityIdentifier("newQuestion")
                     TextField("答え", text: $newAnswer, axis: .vertical)
                         .accessibilityIdentifier("newAnswer")
+                    Text("質問 \(newQuestion.count) / 答え \(newAnswer.count)文字（各最大2,000）")
+                        .font(.caption).foregroundStyle(draft.exceedsLimit ? Color.orange : Color.secondary)
                     DisclosureGroup("詳細（任意）") {
                         TextField("読み", text: $newReading)
                         TextField("例文", text: $newExample, axis: .vertical)
@@ -63,20 +83,42 @@ struct SettingsView: View {
                     if editingID != nil { Button("編集を取り消す", action: clearDraft) }
                 }
                 Section("登録済み（\(filteredCards.count)件）") {
+                    TextField("質問・答え・読み・タグを検索", text: $search)
+                        .accessibilityIdentifier("searchCards")
+                    Button(selectionMode ? "選択を終了" : "カードをまとめて移動") {
+                        selectionMode.toggle(); selectedWords = []
+                    }
+                    if selectionMode {
+                        Button("表示中の\(filteredCards.count)件を選択") { selectedWords.formUnion(filteredCards.map(\.persistentModelID)) }
+                        Button("選択した\(selectedWords.count)件の移動先を指定") {
+                            moveTargetID = decks.first { $0.id != selectedDeckID }?.id
+                            showMove = true
+                        }.disabled(selectedWords.isEmpty || decks.count < 2)
+                    }
                     if filteredCards.isEmpty { Text("まだカードはありません").foregroundStyle(.secondary) }
                     ForEach(filteredCards) { word in
-                        Button { beginEdit(word) } label: {
-                            VStack(alignment: .leading, spacing: 4) {
+                        Button {
+                            if selectionMode {
+                                if !selectedWords.insert(word.persistentModelID).inserted { selectedWords.remove(word.persistentModelID) }
+                            } else { beginEdit(word) }
+                        } label: {
+                            HStack {
+                                if selectionMode { Image(systemName: selectedWords.contains(word.persistentModelID) ? "checkmark.circle.fill" : "circle") }
+                                VStack(alignment: .leading, spacing: 4) {
                                 Text(word.question).font(.headline).foregroundStyle(.primary)
                                 Text(word.answer).foregroundStyle(.secondary)
                                 if let tags = word.tags, !tags.isEmpty {
                                     Text(tags).font(.caption).foregroundStyle(.secondary)
                                 }
+                                }
                             }
                         }
                         .buttonStyle(.plain)
+                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                            if !selectionMode { Button("複製") { duplicateDraft(word) }.tint(.blue) }
+                        }
                     }
-                    .onDelete(perform: moveToTrash)
+                    .onDelete(perform: selectionMode ? nil : moveToTrash)
                 }
                 Section {
                     Button("ゴミ箱（\(words.filter { $0.deletedAt != nil }.count)件）") { showTrash = true }
@@ -101,7 +143,24 @@ struct SettingsView: View {
             } message: {
                 Text(duplicateWord.map { "既存の答え：\($0.answer)" } ?? "登録内容を確認してください。")
             }
+            .onChange(of: selectedDeckID) { _, _ in selectedWords = []; selectionMode = false; search = "" }
+            .onChange(of: search) { _, _ in selectedWords.formIntersection(Set(filteredCards.map(\.persistentModelID))) }
             .sheet(isPresented: $showTrash) { TrashView() }
+            .sheet(isPresented: $showDeckEditor) { if let selectedDeck { DeckEditorView(deck: selectedDeck) } }
+            .sheet(isPresented: $showCSV) { if let selectedDeck { CSVImportView(deckID: selectedDeck.id, deckName: selectedDeck.name) } }
+            .sheet(isPresented: $showMove) {
+                NavigationStack {
+                    Form {
+                        Picker("移動先", selection: $moveTargetID) {
+                            ForEach(decks.filter { $0.id != selectedDeckID }) { deck in Text(deck.name).tag(Optional(deck.id)) }
+                        }
+                        Text("質問が重複する場合も別カードとして保持します。復習履歴や答えは変更しません。")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button("移動を確定", action: moveSelection).disabled(moveTargetID == nil || selectedWords.isEmpty)
+                    }.navigationTitle("移動先を選択")
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("キャンセル") { showMove = false } } }
+                }
+            }
             .alert("保存できませんでした", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -165,6 +224,23 @@ struct SettingsView: View {
         selectedDeckID = word.deckID
     }
 
+    private func duplicateDraft(_ word: Word) {
+        beginEdit(word)
+        editingID = nil
+        duplicateID = nil
+    }
+
+    private func moveSelection() {
+        guard let target = moveTargetID, decks.contains(where: { $0.id == target }), target != selectedDeckID else { return }
+        let cards = CardStore.ordered(words.filter { selectedWords.contains($0.persistentModelID) && $0.deletedAt == nil && $0.deckID == selectedDeckID })
+        guard !cards.isEmpty else { return }
+        do {
+            try CardStore.move(cards, to: target, allWords: words, context: modelContext)
+            if cards.contains(where: { $0.persistentModelID == editingID }) { clearDraft() }
+            selectedWords = []; selectionMode = false; showMove = false
+        } catch { modelContext.rollback(); showMove = false; errorMessage = "カードを移動できませんでした。" }
+    }
+
     private func clearDraft() {
         newQuestion = ""
         newAnswer = ""
@@ -177,7 +253,7 @@ struct SettingsView: View {
     }
 
     private func addDeck() {
-        guard let name = DraftRules.optionalText(newDeckName) else { return }
+        guard let name = DraftRules.optionalText(newDeckName), name.count <= 80 else { return }
         guard !decks.contains(where: { DraftRules.normalizedQuestion($0.name) == DraftRules.normalizedQuestion(name) }) else {
             errorMessage = "同じ名前の単語帳が既にあります。"
             return
@@ -246,5 +322,5 @@ struct TrashView: View {
 
 #Preview {
     SettingsView()
-        .modelContainer(for: [Word.self, Deck.self], inMemory: true)
+        .modelContainer(for: [Word.self, Deck.self, ReviewLog.self], inMemory: true)
 }

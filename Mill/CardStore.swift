@@ -58,6 +58,18 @@ enum CardStore {
         }
     }
 
+    /// Keep card identity and relative display order; moving never merges or updates content.
+    static func move(_ cards: [Word], to deckID: UUID, allWords: [Word], context: ModelContext) throws {
+        var order = nextOrder(in: allWords, deckID: deckID)
+        for card in ordered(cards).reversed() where card.deletedAt == nil && card.deckID != deckID {
+            card.deckID = deckID
+            card.sortOrder = order
+            card.updatedAt = Date()
+            order += 1
+        }
+        try context.save()
+    }
+
     static func duplicate(question: String, deckID: UUID, in words: [Word], except id: PersistentIdentifier? = nil) -> Word? {
         let normalized = DraftRules.normalizedQuestion(question)
         return ordered(words).first {

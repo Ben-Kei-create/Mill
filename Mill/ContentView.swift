@@ -32,7 +32,7 @@ struct ContentView: View {
             VStack(spacing: 24) {
                 Picker("単語帳", selection: $selectedDeckID) {
                     Text("すべてのカード").tag(UUID?.none)
-                    ForEach(decks) { deck in Text(deck.name).tag(Optional(deck.id)) }
+                    ForEach(decks) { deck in Label(deck.name, systemImage: DeckAppearance.icon(deck.iconName)).tag(Optional(deck.id)) }
                 }
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("studyDeckPicker")

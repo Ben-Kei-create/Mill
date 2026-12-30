@@ -32,6 +32,7 @@ public struct CardSession<ID: Hashable>: Equatable {
 }
 
 public struct CardDraft: Equatable {
+    public static let maximumLength = 2000
     public let question: String
     public let answer: String
 
@@ -40,5 +41,6 @@ public struct CardDraft: Equatable {
         self.answer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    public var isValid: Bool { !question.isEmpty && !answer.isEmpty }
+    public var isValid: Bool { !question.isEmpty && !answer.isEmpty && !exceedsLimit }
+    public var exceedsLimit: Bool { question.count > Self.maximumLength || answer.count > Self.maximumLength }
 }
