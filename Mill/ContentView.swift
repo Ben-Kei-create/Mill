@@ -3,7 +3,7 @@ import SwiftData
 import MillCore
 
 struct ContentView: View {
-    @Query(sort: \.createdAt, order: .reverse) private var words: [Word]
+    @Query(sort: \Word.createdAt, order: .reverse) private var words: [Word]
     @Query(sort: \Deck.createdAt) private var decks: [Deck]
     @State private var selectedDeckID: UUID?
     @State private var selectedTag: String?

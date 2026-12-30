@@ -5,7 +5,7 @@ import MillCore
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \.createdAt) private var words: [Word]
+    @Query(sort: \Word.createdAt) private var words: [Word]
     @Query(sort: \Deck.createdAt) private var decks: [Deck]
     @State private var selectedDeckID: UUID?
     @State private var newDeckName = ""
@@ -210,7 +210,7 @@ struct SettingsView: View {
 struct TrashView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \.createdAt, order: .reverse) private var words: [Word]
+    @Query(sort: \Word.createdAt, order: .reverse) private var words: [Word]
     @State private var saveError = false
     private var removed: [Word] { words.filter { $0.deletedAt != nil } }
 
