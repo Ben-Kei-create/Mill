@@ -60,7 +60,14 @@ public enum ReviewStatistics {
     public static func misses(_ entries: [ReviewEntry], activeIDs: Set<UUID>, limit: Int = 10) -> [WeakCardStat] {
         guard limit > 0 else { return [] }
         let grouped = Dictionary(grouping: entries.filter { activeIDs.contains($0.key.cardID) && $0.rating == .again }, by: { $0.key.cardID })
-        return Array(grouped.map { WeakCardStat(id: $0.key, count: $0.value.count) }.sorted { $0.count == $1.count ? $0.id.uuidString < $1.id.uuidString : $0.count > $1.count }.prefix(limit))
+        let stats: [WeakCardStat] = grouped.map { pair in
+            WeakCardStat(id: pair.key, count: pair.value.count)
+        }
+        let sorted = stats.sorted { (lhs: WeakCardStat, rhs: WeakCardStat) -> Bool in
+            if lhs.count != rhs.count { return lhs.count > rhs.count }
+            return lhs.id.uuidString < rhs.id.uuidString
+        }
+        return Array(sorted.prefix(limit))
     }
     public static func establishedCount(cardIDs: Set<UUID>, entries: [ReviewEntry], direction: ReviewDirection) -> Int {
         Dictionary(grouping: entries.filter { cardIDs.contains($0.key.cardID) && $0.key.direction == direction }, by: \.key).filter { key, rows in

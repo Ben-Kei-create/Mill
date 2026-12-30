@@ -70,7 +70,11 @@ final class MillUITests: XCTestCase {
         let correct = app.buttons["reviewRate_correct"]
         XCTAssertFalse(correct.exists)
         XCTAssertFalse(app.staticTexts["reviewBack"].exists)
+        let speak = app.buttons["reviewSpeak"]
+        XCTAssertTrue(speak.exists)
+        XCTAssertEqual(speak.label, "問題を読み上げる")
         app.buttons["reviewReveal"].tap()
+        XCTAssertEqual(speak.label, "答えを読み上げる")
         XCTAssertTrue(correct.waitForExistence(timeout: 5))
         correct.tap()
         XCTAssertTrue(app.staticTexts["セッション完了"].waitForExistence(timeout: 5))

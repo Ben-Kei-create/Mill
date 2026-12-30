@@ -14,6 +14,9 @@ struct ReviewView: View {
     @AppStorage("review.direction") private var directionValue = ReviewDirection.forward.rawValue
     @AppStorage("review.session.v1") private var savedSession = Data()
     @AppStorage("review.studyTimes.v1") private var studyTimes = Data()
+    @AppStorage("review.speech.language") private var speechLanguage = "system"
+    @AppStorage("review.speech.speed") private var speechSpeed = 1.0
+    @StateObject private var speech = ReviewSpeech()
     @State private var session: ReviewSession?
     @State private var justRated: Set<UUID> = []
     @State private var revealedID: UUID?
@@ -65,11 +68,12 @@ struct ReviewView: View {
         }
         .navigationTitle("今日の復習")
         .onAppear { now = Date(); restoreSession(); updateClock() }
-        .onDisappear { stopClock() }
+        .onDisappear { speech.stop(); stopClock() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { now = Date(); updateClock() } else { stopClock() }
+            if phase == .active { now = Date(); updateClock() } else { speech.stop(); stopClock() }
         }
         .onChange(of: pending.isEmpty) { _, _ in updateClock() }
+        .onChange(of: pending.first) { _, _ in speech.stop() }
         .alert("保存できませんでした", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("閉じる", role: .cancel) { error = nil }
         } message: { Text(error ?? "") }
@@ -83,6 +87,21 @@ struct ReviewView: View {
                 Text("問題 → 答え").tag(ReviewDirection.forward.rawValue)
                 Text("答え → 問題").tag(ReviewDirection.reverse.rawValue)
             }.pickerStyle(.segmented)
+            DisclosureGroup("読み上げ設定（任意）") {
+                Picker("発音する言語", selection: $speechLanguage) {
+                    Text("端末の既定").tag("system")
+                    Text("日本語").tag("ja-JP")
+                    Text("英語（米国）").tag("en-US")
+                    Text("英語（英国）").tag("en-GB")
+                }
+                Picker("速度", selection: $speechSpeed) {
+                    Text("ゆっくり").tag(0.75)
+                    Text("標準").tag(1.0)
+                    Text("速め").tag(1.15)
+                }
+                Text("表示中の面だけを、端末の音声で読み上げます。自動再生はしません。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Toggle("苦手のみ（期限到来・最大10件）", isOn: $weakOnly)
             Stepper("新規学習の上限：\(newLimit)件 / 日", value: $newLimit, in: 0...50)
                 .disabled(weakOnly)
@@ -127,7 +146,13 @@ struct ReviewView: View {
                         .accessibilityIdentifier("reviewBack")
                     Divider()
                     Text("出題：\(reverse ? card.answer : card.question)").font(.subheadline).foregroundStyle(.secondary)
-                    if let example = card.example, !example.isEmpty { Text(example).foregroundStyle(.secondary) }
+                    if let reading = card.reading, !reading.isEmpty {
+                        LabeledContent("読み・発音", value: reading)
+                            .font(.subheadline)
+                    }
+                    if let example = card.example, !example.isEmpty {
+                        Text("例文：\(example)").foregroundStyle(.secondary)
+                    }
                 } else {
                     Text(reverse ? card.answer : card.question).font(.title2.weight(.semibold)).textSelection(.enabled)
                         .accessibilityIdentifier("reviewFront")
@@ -139,18 +164,34 @@ struct ReviewView: View {
                           abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
                     rate(value.translation.width > 0 ? .correct : .again, id: id, session: session)
                 })
+            // Pass only the text currently visible; reveal is the only way to reach the answer.
+            HStack {
+                Button {
+                    let front = reverse ? card.answer : card.question
+                    let back = reverse ? card.question : card.answer
+                    speech.speak(revealedID == id ? back : front, language: speechLanguage, speed: speechSpeed)
+                } label: {
+                    Label(revealedID == id ? "答えを読み上げる" : "問題を読み上げる", systemImage: "speaker.wave.2")
+                }.buttonStyle(.bordered)
+                    .accessibilityIdentifier("reviewSpeak")
+                Button("停止") { speech.stop() }.buttonStyle(.bordered)
+            }
             if revealedID != id {
                 Button("答えを確認する") {
+                    speech.stop()
                     if reduceMotion { revealedID = id }
                     else { withAnimation(.easeInOut(duration: 0.18)) { revealedID = id } }
                 }.buttonStyle(.borderedProminent).controlSize(.large)
                     .accessibilityIdentifier("reviewReveal")
+                    .keyboardShortcut(.space, modifiers: [])
             } else {
                 Text("答えを見る前に思い出せましたか？").font(.headline)
                 ratingButton("思い出せなかった", detail: "数分後に再挑戦", rating: .again, id: id, session: session)
                 ratingButton("難しかった", detail: "間隔を短めに", rating: .hard, id: id, session: session)
                 ratingButton("思い出せた", detail: "次の復習間隔を延ばす", rating: .correct, id: id, session: session)
                 if !voiceOver { Text("カードを左へスワイプ：思い出せなかった。右へ：思い出せた。ボタンでも評価できます。").font(.caption).foregroundStyle(.secondary) }
+                Text("キーボード：← 思い出せなかった、↓ 難しかった、→ 思い出せた")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             undoButton(session)
             Label("回答は端末に保存済み・途中から再開できます", systemImage: "checkmark.circle").font(.caption).foregroundStyle(.secondary)
@@ -163,7 +204,9 @@ struct ReviewView: View {
                 Text(title).font(.headline)
                 Text(detail).font(.caption).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, alignment: .leading)
-        }.buttonStyle(.bordered).controlSize(.large).accessibilityIdentifier("reviewRate_\(rating.rawValue)")
+        }.buttonStyle(.bordered).controlSize(.large)
+            .keyboardShortcut(rating == .again ? .leftArrow : rating == .correct ? .rightArrow : .downArrow, modifiers: [])
+            .accessibilityIdentifier("reviewRate_\(rating.rawValue)")
     }
 
     private func rate(_ rating: ReviewRating, id: UUID, session: ReviewSession) {
@@ -174,6 +217,7 @@ struct ReviewView: View {
         context.insert(ReviewLog(entry))
         do {
             try context.save()
+            speech.stop()
             justRated.insert(id); revealedID = nil; now = stamp; undoLogID = entry.id
             stopClock(); updateClock()
         } catch {
@@ -196,7 +240,7 @@ struct ReviewView: View {
         context.delete(record)
         do {
             try context.save()
-            justRated.remove(cardID); self.undoLogID = nil; revealedID = nil; now = Date()
+            speech.stop(); justRated.remove(cardID); self.undoLogID = nil; revealedID = nil; now = Date()
         } catch {
             context.rollback(); self.error = "評価を取り消せませんでした。回答記録は保持されています。"
         }
@@ -225,5 +269,5 @@ struct ReviewView: View {
         if session == nil { savedSession = Data() }
     }
 
-    private func clearSession() { stopClock(); savedSession = Data(); session = nil; justRated = []; revealedID = nil; undoLogID = nil; now = Date() }
+    private func clearSession() { speech.stop(); stopClock(); savedSession = Data(); session = nil; justRated = []; revealedID = nil; undoLogID = nil; now = Date() }
 }
