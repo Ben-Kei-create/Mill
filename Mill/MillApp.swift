@@ -43,6 +43,17 @@ struct MillApp: App {
             let config = ModelConfiguration(isStoredInMemoryOnly: temporary)
             let loaded = try ModelContainer(for: Word.self, Deck.self, ReviewLog.self, configurations: config)
             try CardStore.prepare(loaded.mainContext)
+            #if DEBUG
+            if temporary && ProcessInfo.processInfo.arguments.contains("--large-fixture") {
+                let context = loaded.mainContext
+                if let deck = try context.fetch(FetchDescriptor<Deck>()).first {
+                    for i in 0..<1_000 {
+                        context.insert(Word(question: "Fixture \(i)", answer: "Answer \(i)", deckID: deck.id, sortOrder: i))
+                    }
+                    try context.save()
+                }
+            }
+            #endif
             container = loaded
         } catch {
             container = nil

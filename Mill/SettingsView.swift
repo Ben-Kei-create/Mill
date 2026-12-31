@@ -20,6 +20,7 @@ struct SettingsView: View {
     @State private var showDuplicate = false
     @State private var showTrash = false
     @State private var search = ""
+    @State private var visibleLimit = 50
     @State private var selectionMode = false
     @State private var selectedWords = Set<PersistentIdentifier>()
     @State private var moveTargetID: UUID?
@@ -41,6 +42,8 @@ struct SettingsView: View {
     }
 
     var body: some View {
+        let filtered = filteredCards
+        let visible = Array(filtered.prefix(visibleLimit))
         NavigationStack {
             Form {
                 Section("単語帳") {
@@ -82,21 +85,31 @@ struct SettingsView: View {
                         .accessibilityIdentifier("saveCard")
                     if editingID != nil { Button("編集を取り消す", action: clearDraft) }
                 }
-                Section("登録済み（\(filteredCards.count)件）") {
+                Section("登録済み（\(filtered.count)件）") {
                     TextField("質問・答え・読み・タグを検索", text: $search)
                         .accessibilityIdentifier("searchCards")
                     Button(LocalizedStringKey(selectionMode ? "選択を終了" : "カードをまとめて移動")) {
                         selectionMode.toggle(); selectedWords = []
                     }
                     if selectionMode {
-                        Button("表示中の\(filteredCards.count)件を選択") { selectedWords.formUnion(filteredCards.map(\.persistentModelID)) }
+                        Button("検索結果の全\(filtered.count)件を選択") { selectedWords.formUnion(filtered.map(\.persistentModelID)) }
+                        Text("選択対象にはまだ表示していない検索結果も含みます。").font(.caption).foregroundStyle(.secondary)
                         Button("選択した\(selectedWords.count)件の移動先を指定") {
                             moveTargetID = decks.first { $0.id != selectedDeckID }?.id
                             showMove = true
                         }.disabled(selectedWords.isEmpty || decks.count < 2)
                     }
-                    if filteredCards.isEmpty { Text("まだカードはありません").foregroundStyle(.secondary) }
-                    ForEach(filteredCards) { word in
+                    if filtered.isEmpty { Text("まだカードはありません").foregroundStyle(.secondary) }
+                    if !filtered.isEmpty {
+                        Text("\(visible.count) / \(filtered.count)件を表示")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("manageVisibleCount")
+                        if visible.count < filtered.count {
+                            Button("さらに\(min(50, filtered.count - visible.count))件表示") { visibleLimit += 50 }
+                                .accessibilityIdentifier("manageShowMore")
+                        }
+                    }
+                    ForEach(visible) { word in
                         Button {
                             if selectionMode {
                                 if !selectedWords.insert(word.persistentModelID).inserted { selectedWords.remove(word.persistentModelID) }
@@ -119,7 +132,7 @@ struct SettingsView: View {
                             if !selectionMode { Button("複製") { duplicateDraft(word) }.tint(.blue) }
                         }
                     }
-                    .onDelete(perform: selectionMode ? nil : moveToTrash)
+                    .onDelete(perform: selectionMode ? nil : { offsets in moveToTrash(offsets: offsets, visible: visible) })
                 }
                 Section {
                     Button("ゴミ箱（\(words.filter { $0.deletedAt != nil }.count)件）") { showTrash = true }
@@ -144,8 +157,11 @@ struct SettingsView: View {
             } message: {
                 Text(duplicateWord.map { "既存の答え：\($0.answer)" } ?? "登録内容を確認してください。")
             }
-            .onChange(of: selectedDeckID) { _, _ in selectedWords = []; selectionMode = false; search = "" }
-            .onChange(of: search) { _, _ in selectedWords.formIntersection(Set(filteredCards.map(\.persistentModelID))) }
+            .onChange(of: selectedDeckID) { _, _ in selectedWords = []; selectionMode = false; search = ""; visibleLimit = 50 }
+            .onChange(of: search) { _, _ in
+                visibleLimit = 50
+                selectedWords.formIntersection(Set(filteredCards.map(\.persistentModelID)))
+            }
             .sheet(isPresented: $showTrash) { TrashView() }
             .sheet(isPresented: $showDeckEditor) { if let selectedDeck { DeckEditorView(deck: selectedDeck) } }
             .sheet(isPresented: $showCSV) { if let selectedDeck { CSVImportView(deckID: selectedDeck.id, deckName: selectedDeck.name) } }
@@ -271,8 +287,8 @@ struct SettingsView: View {
         }
     }
 
-    private func moveToTrash(offsets: IndexSet) {
-        let cards = offsets.compactMap { filteredCards.indices.contains($0) ? filteredCards[$0] : nil }
+    private func moveToTrash(offsets: IndexSet, visible: [Word]) {
+        let cards = offsets.compactMap { visible.indices.contains($0) ? visible[$0] : nil }
         for card in cards { card.deletedAt = Date() }
         do {
             try modelContext.save()

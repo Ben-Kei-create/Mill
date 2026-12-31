@@ -314,3 +314,10 @@
 "復習履歴" = "Review history";
 "確認済み" = "Acknowledged";
 "未確認" = "Not acknowledged";
+
+// Large deck browsing
+"検索結果の全%lld件を選択" = "Select all %lld matching cards";
+"選択対象にはまだ表示していない検索結果も含みます。" = "Selection includes matching cards not yet displayed.";
+"%lld / %lld件を表示" = "Showing %lld / %lld";
+"さらに%lld件表示" = "Show %lld more";
+"質問を検索" = "Search questions";

@@ -11,6 +11,8 @@ struct ProgressDashboard: View {
     @State private var period = ReviewPeriod.week
     @State private var direction = ReviewDirection.forward
     @State private var now = Date()
+    @State private var visibleLimit = 50
+    @State private var cardSearch = ""
     @State private var correction: ReviewLog?
     @State private var showCorrection = false
     @State private var error: String?
@@ -27,6 +29,9 @@ struct ProgressDashboard: View {
 
     var body: some View {
         let latest = ReviewEngine.latestByKey(history)
+        let query = DraftRules.normalizedQuestion(cardSearch)
+        let matches = CardStore.ordered(active.filter { query.isEmpty || DraftRules.normalizedQuestion($0.question).contains(query) })
+        let visible = Array(matches.prefix(visibleLimit))
         List {
             Section {
                 LabeledContent("回答完了（方向別）", value: String(localized: "\(today.count)件"))
@@ -77,7 +82,15 @@ struct ProgressDashboard: View {
                 NavigationLink("苦手カードの短い復習") { ReviewView(candidateIDs: activeIDs, initialWeakOnly: true) }
             }
             Section("カード別の直近評価・次回予定") {
-                ForEach(active) { word in
+                TextField("質問を検索", text: $cardSearch)
+                if matches.isEmpty { Text("対象のカードがありません").foregroundStyle(.secondary) }
+                else {
+                    Text("\(visible.count) / \(matches.count)件を表示").font(.caption).foregroundStyle(.secondary)
+                    if visible.count < matches.count {
+                        Button("さらに\(min(50, matches.count - visible.count))件表示") { visibleLimit += 50 }
+                    }
+                }
+                ForEach(visible) { word in
                     if let cardID = word.stableID {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(word.question).font(.headline)
@@ -90,6 +103,7 @@ struct ProgressDashboard: View {
         }
         .navigationTitle("学習の記録")
         .onAppear { now = Date() }
+        .onChange(of: cardSearch) { _, _ in visibleLimit = 50 }
         .confirmationDialog("直近の評価を修正", isPresented: $showCorrection, titleVisibility: .visible) {
             Button("思い出せた") { correct(.correct) }
             Button("難しかった") { correct(.hard) }

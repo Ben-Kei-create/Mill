@@ -24,6 +24,32 @@ final class MillUITests: XCTestCase {
         XCTAssertEqual(app.buttons["startReview"].label, "Start review")
     }
 
+    func testLargeDeckShowsBoundedRowsAndFindsOffPageCard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--large-fixture", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let start = Date()
+        app.launch()
+        let card = app.staticTexts["cardQuestion"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        XCTAssertEqual(card.label, "Fixture 999")
+        print("Mill 1000-card in-memory seeded launch to first card: \(Date().timeIntervalSince(start)) seconds")
+        app.buttons["manageCards"].tap()
+        let more = app.buttons["manageShowMore"]
+        for _ in 0..<8 where !more.isHittable { app.swipeUp() }
+        XCTAssertTrue(more.isHittable, more.debugDescription)
+        let count = app.staticTexts["manageVisibleCount"]
+        XCTAssertTrue(count.exists)
+        XCTAssertEqual(count.label.replacingOccurrences(of: ",", with: ""), "Showing 50 / 1000")
+        more.tap()
+        XCTAssertEqual(count.label.replacingOccurrences(of: ",", with: ""), "Showing 100 / 1000")
+        let search = app.textFields["searchCards"]
+        for _ in 0..<5 where !search.isHittable { app.swipeDown() }
+        XCTAssertTrue(search.isHittable)
+        search.tap(); search.typeText("Fixture 0")
+        XCTAssertTrue(app.staticTexts["Fixture 0"].waitForExistence(timeout: 5))
+        XCTAssertEqual(count.label, "Showing 1 / 1")
+    }
+
     func testResetRequiresTwoConfirmationsAndCancelPreservesFixture() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
