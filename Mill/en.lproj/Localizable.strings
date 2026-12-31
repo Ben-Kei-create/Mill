@@ -312,3 +312,5 @@
 "この版ではカードと復習履歴をアプリのサーバーに送信せず、広告SDKやクラウド同期も使用しません。" = "This version does not send cards or review history to an app server, use an advertising SDK, or offer cloud sync.";
 "バックアップは質問や答えを含む読取可能なファイルです。共有やクラウド保存先を選択すると、そのサービスの設定が適用されます。" = "Backups are readable files containing your questions and answers. If you choose to share or save to cloud storage, that service's settings apply.";
 "復習履歴" = "Review history";
+"確認済み" = "Acknowledged";
+"未確認" = "Not acknowledged";

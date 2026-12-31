@@ -30,8 +30,24 @@ struct LearningDataResetView: View {
             }
             if preview != nil && !finished {
                 Section("確認") {
-                    Toggle("削除範囲と復元できないことを確認しました", isOn: $acknowledged)
-                        .accessibilityIdentifier("resetAcknowledgement")
+                    Button {
+                        acknowledged.toggle()
+                    } label: {
+                        HStack(alignment: .center, spacing: 12) {
+                            Image(systemName: acknowledged ? "checkmark.square.fill" : "square")
+                                .foregroundStyle(acknowledged ? Color.accentColor : Color.secondary)
+                            Text("削除範囲と復元できないことを確認しました")
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(acknowledged ? Text("確認済み") : Text("未確認"))
+                    .accessibilityAddTraits(acknowledged ? .isSelected : [])
+                    .accessibilityIdentifier("resetAcknowledgement")
                     Button("最終確認へ", role: .destructive) { finalConfirmation = true }
                         .disabled(!acknowledged)
                         .accessibilityIdentifier("resetFinalReview")

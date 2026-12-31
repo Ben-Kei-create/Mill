@@ -47,14 +47,13 @@ public enum ReviewStatistics {
         return count
     }
     public static func dueCount(cardIDs: Set<UUID>, entries: [ReviewEntry], now: Date) -> Int {
-        Dictionary(grouping: entries.filter { cardIDs.contains($0.key.cardID) && $0.reviewedAt <= now }, by: \.key).filter { key, rows in
-            ReviewEngine.latest(rows, for: key).map { $0.dueAt <= now } ?? false
+        ReviewEngine.latestByKey(entries.filter { cardIDs.contains($0.key.cardID) && $0.reviewedAt <= now }).values.filter {
+            $0.dueAt <= now
         }.count
     }
     public static func weakKeys(_ entries: [ReviewEntry], direction: ReviewDirection) -> Set<UUID> {
-        Set(Dictionary(grouping: entries.filter { $0.key.direction == direction }, by: \.key).compactMap { key, rows in
-            guard let last = ReviewEngine.latest(rows, for: key), last.rating != .correct else { return nil }
-            return key.cardID
+        Set(ReviewEngine.latestByKey(entries.filter { $0.key.direction == direction }).values.compactMap { last in
+            last.rating == .correct ? nil : last.key.cardID
         })
     }
     public static func misses(_ entries: [ReviewEntry], activeIDs: Set<UUID>, limit: Int = 10) -> [WeakCardStat] {
@@ -70,8 +69,8 @@ public enum ReviewStatistics {
         return Array(sorted.prefix(limit))
     }
     public static func establishedCount(cardIDs: Set<UUID>, entries: [ReviewEntry], direction: ReviewDirection) -> Int {
-        Dictionary(grouping: entries.filter { cardIDs.contains($0.key.cardID) && $0.key.direction == direction }, by: \.key).filter { key, rows in
-            ReviewEngine.state(ReviewEngine.latest(rows, for: key)) == .established
+        ReviewEngine.latestByKey(entries.filter { cardIDs.contains($0.key.cardID) && $0.key.direction == direction }).values.filter {
+            ReviewEngine.state($0) == .established
         }.count
     }
     /// Correct only the latest entry in its direction. Preserve identity and original time;

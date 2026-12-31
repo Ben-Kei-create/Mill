@@ -69,7 +69,18 @@ public enum ReviewEngine {
     }
 
     public static func latest(_ history: [ReviewEntry], for key: ReviewKey) -> ReviewEntry? {
-        history.filter { $0.key == key }.max(by: chronological)
+        history.lazy.filter { $0.key == key }.max(by: chronological)
+    }
+
+    /// Index each direction once without allocating an array for every card.
+    /// Equal dates retain the same stable ID tie-break as individual lookup.
+    public static func latestByKey(_ history: [ReviewEntry]) -> [ReviewKey: ReviewEntry] {
+        var latest: [ReviewKey: ReviewEntry] = [:]
+        for entry in history {
+            if let previous = latest[entry.key], !chronological(previous, entry) { continue }
+            latest[entry.key] = entry
+        }
+        return latest
     }
 
     public static func state(_ entry: ReviewEntry?) -> LearningState {
@@ -104,8 +115,12 @@ public enum ReviewEngine {
     }
 
     public static func newCountToday(history: [ReviewEntry], now: Date, calendar: Calendar) -> Int {
-        let firstByKey = Dictionary(grouping: history, by: \.key).values.compactMap { $0.min(by: chronological) }
-        return firstByKey.filter { calendar.isDate($0.reviewedAt, inSameDayAs: now) }.count
+        var firstByKey: [ReviewKey: ReviewEntry] = [:]
+        for entry in history {
+            if let previous = firstByKey[entry.key], !chronological(entry, previous) { continue }
+            firstByKey[entry.key] = entry
+        }
+        return firstByKey.values.filter { calendar.isDate($0.reviewedAt, inSameDayAs: now) }.count
     }
 
     /// Oldest due first, then importance and ID. Independent of input ordering.
@@ -114,7 +129,7 @@ public enum ReviewEngine {
     public static func plan(candidates: [ReviewCandidate], direction: ReviewDirection, history: [ReviewEntry],
                             now: Date, calendar: Calendar, dailyNewLimit: Int, sessionLimit: Int = 20) -> [UUID] {
         guard sessionLimit > 0 else { return [] }
-        let latestByKey = Dictionary(grouping: history, by: \.key).compactMapValues { $0.max(by: chronological) }
+        let latestByKey = Self.latestByKey(history)
         var due: [(ReviewCandidate, Date)] = []
         var fresh: [ReviewCandidate] = []
         var seen = Set<UUID>()

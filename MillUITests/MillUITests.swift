@@ -47,16 +47,20 @@ final class MillUITests: XCTestCase {
         for _ in 0..<5 where !review.isHittable { app.swipeUp() }
         XCTAssertTrue(review.exists)
         XCTAssertFalse(review.isEnabled)
-        let acknowledgement = app.switches["resetAcknowledgement"]
-        XCTAssertTrue(acknowledgement.exists)
+        let acknowledgement = app.buttons["resetAcknowledgement"]
+        XCTAssertTrue(acknowledgement.waitForExistence(timeout: 5))
+        XCTAssertTrue(acknowledgement.isHittable)
         acknowledgement.tap()
-        XCTAssertTrue(review.isEnabled)
+        let enabled = NSPredicate(format: "enabled == true")
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: review)], timeout: 5) == .completed)
+        XCTAssertEqual(acknowledgement.value as? String, "Acknowledged")
         review.tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         XCTAssertTrue(alert.buttons["Erase"].exists)
         alert.buttons["Cancel"].tap()
         XCTAssertFalse(review.isEnabled)
+        XCTAssertEqual(acknowledgement.value as? String, "Not acknowledged")
         app.navigationBars["Erase learning data"].buttons.firstMatch.tap()
         app.buttons["Close"].tap()
         XCTAssertTrue(app.staticTexts["cardQuestion"].waitForExistence(timeout: 5))

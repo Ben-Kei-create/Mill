@@ -26,6 +26,7 @@ struct ProgressDashboard: View {
     private var weakCards: [WeakCardStat] { ReviewStatistics.misses(ReviewStatistics.filtered(history, period: period, now: now, calendar: .current), activeIDs: activeIDs) }
 
     var body: some View {
+        let latest = ReviewEngine.latestByKey(history)
         List {
             Section {
                 LabeledContent("回答完了（方向別）", value: String(localized: "\(today.count)件"))
@@ -80,8 +81,8 @@ struct ProgressDashboard: View {
                     if let cardID = word.stableID {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(word.question).font(.headline)
-                            ratingRow(cardID: cardID, direction: .forward)
-                            ratingRow(cardID: cardID, direction: .reverse)
+                            ratingRow(entry: latest[ReviewKey(cardID: cardID, direction: .forward)], direction: .forward)
+                            ratingRow(entry: latest[ReviewKey(cardID: cardID, direction: .reverse)], direction: .reverse)
                         }
                     }
                 }
@@ -101,10 +102,9 @@ struct ProgressDashboard: View {
             Button("OK", role: .cancel) { error = nil }
         } message: { Text(error ?? "") }
     }
-    @ViewBuilder private func ratingRow(cardID: UUID, direction: ReviewDirection) -> some View {
-        let key = ReviewKey(cardID: cardID, direction: direction)
+    @ViewBuilder private func ratingRow(entry: ReviewEntry?, direction: ReviewDirection) -> some View {
         let name = direction == .forward ? String(localized: "問題→答え") : String(localized: "答え→問題")
-        if let entry = ReviewEngine.latest(history, for: key) {
+        if let entry {
             HStack {
                 VStack(alignment: .leading) {
                     Text("\(name)：\(ratingName(entry.rating))")
