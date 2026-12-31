@@ -124,7 +124,7 @@ struct ReviewView: View {
                 guard !ids.isEmpty else { return }
                 let next = ReviewSession(direction: direction, cardIDs: ids)
                 do { savedSession = try JSONEncoder().encode(next); session = next; justRated = []; revealedID = nil; undoLogID = nil; updateClock() }
-                catch { self.error = "セッションを開始できません。もう一度お試しください。" }
+                catch { self.error = String(localized: "セッションを開始できません。もう一度お試しください。") }
             }.buttonStyle(.borderedProminent).controlSize(.large).disabled(plan.isEmpty)
                 .accessibilityIdentifier("startReview")
             if plan.isEmpty { Text("現在の絞り込み条件では期限が来たカードがありません。時刻を更新するか、条件を変えてください。").font(.subheadline).foregroundStyle(.secondary) }
@@ -140,11 +140,11 @@ struct ReviewView: View {
             HStack {
                 Text("残り \(pending.count) / \(session.cardIDs.count)").font(.subheadline.monospacedDigit())
                 Spacer()
-                Text(state == .new ? "未学習" : state == .learning ? "復習中" : "定着済み").font(.caption.weight(.semibold))
+                Text(LocalizedStringKey(state == .new ? "未学習" : state == .learning ? "復習中" : "定着済み")).font(.caption.weight(.semibold))
             }.foregroundStyle(.secondary)
             ProgressView(value: Double(session.cardIDs.count - pending.count), total: Double(max(1, session.cardIDs.count)))
             VStack(alignment: .leading, spacing: 16) {
-                Label(revealedID == id ? "裏面・答え" : "表面・思い出す", systemImage: revealedID == id ? "checkmark.circle" : "questionmark.circle")
+                Label(LocalizedStringKey(revealedID == id ? "裏面・答え" : "表面・思い出す"), systemImage: revealedID == id ? "checkmark.circle" : "questionmark.circle")
                     .foregroundStyle(.secondary).font(.caption.weight(.semibold))
                 if revealedID == id {
                     Text(reverse ? card.question : card.answer).font(.title2.weight(.semibold)).textSelection(.enabled)
@@ -176,7 +176,7 @@ struct ReviewView: View {
                     let back = reverse ? card.question : card.answer
                     speech.speak(revealedID == id ? back : front, language: speechLanguage, speed: speechSpeed)
                 } label: {
-                    Label(revealedID == id ? "答えを読み上げる" : "問題を読み上げる", systemImage: "speaker.wave.2")
+                    Label(LocalizedStringKey(revealedID == id ? "答えを読み上げる" : "問題を読み上げる"), systemImage: "speaker.wave.2")
                 }.buttonStyle(.bordered)
                     .accessibilityIdentifier("reviewSpeak")
                 Button("停止") { speech.stop() }.buttonStyle(.bordered)
@@ -203,7 +203,7 @@ struct ReviewView: View {
         }
     }
 
-    private func ratingButton(_ title: String, detail: String, rating: ReviewRating, id: UUID, session: ReviewSession) -> some View {
+    private func ratingButton(_ title: LocalizedStringKey, detail: LocalizedStringKey, rating: ReviewRating, id: UUID, session: ReviewSession) -> some View {
         Button { rate(rating, id: id, session: session) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
@@ -226,7 +226,7 @@ struct ReviewView: View {
             justRated.insert(id); revealedID = nil; now = stamp; undoLogID = entry.id
             stopClock(); updateClock()
         } catch {
-            context.rollback(); self.error = "回答を記録できなかったためカードは進めていません。再度お試しください。"
+            context.rollback(); self.error = String(localized: "回答を記録できなかったためカードは進めていません。再度お試しください。")
         }
     }
 
@@ -247,7 +247,7 @@ struct ReviewView: View {
             try context.save()
             speech.stop(); justRated.remove(cardID); self.undoLogID = nil; revealedID = nil; now = Date()
         } catch {
-            context.rollback(); self.error = "評価を取り消せませんでした。回答記録は保持されています。"
+            context.rollback(); self.error = String(localized: "評価を取り消せませんでした。回答記録は保持されています。")
         }
     }
 

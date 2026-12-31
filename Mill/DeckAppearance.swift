@@ -41,13 +41,13 @@ struct DeckEditorView: View {
                     TextField("名前", text: $name)
                     Picker("色", selection: $color) {
                         ForEach(DeckAppearance.colors, id: \.self) { option in
-                            Label(option, systemImage: "circle.fill").foregroundStyle(DeckAppearance.color(option)).tag(option)
+                            Label(LocalizedStringKey(option), systemImage: "circle.fill").foregroundStyle(DeckAppearance.color(option)).tag(option)
                         }
                     }
                     Picker("アイコン", selection: $icon) {
                         ForEach(DeckAppearance.icons, id: \.self) { option in Image(systemName: option).accessibilityLabel(option).tag(option) }
                     }
-                    Label(name.isEmpty ? "プレビュー" : name, systemImage: icon).foregroundStyle(DeckAppearance.color(color))
+                    Label(name.isEmpty ? String(localized: "プレビュー") : name, systemImage: icon).foregroundStyle(DeckAppearance.color(color))
                 }
             }
             .navigationTitle("単語帳を編集")
@@ -65,10 +65,10 @@ struct DeckEditorView: View {
     private func save() {
         guard let trimmed = DraftRules.optionalText(name), trimmed.count <= 80 else { return }
         guard !decks.contains(where: { $0.id != deck.id && DraftRules.normalizedQuestion($0.name) == DraftRules.normalizedQuestion(trimmed) }) else {
-            error = "同じ名前の単語帳が存在します。"; return
+            error = String(localized: "同じ名前の単語帳が存在します。"); return
         }
         deck.name = trimmed; deck.colorName = color; deck.iconName = icon
         do { try context.save(); dismiss() }
-        catch { context.rollback(); self.error = "変更は保存されませんでした。再度お試しください。" }
+        catch { context.rollback(); self.error = String(localized: "変更は保存されませんでした。再度お試しください。") }
     }
 }

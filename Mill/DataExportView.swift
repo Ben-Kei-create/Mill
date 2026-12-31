@@ -58,8 +58,8 @@ struct DataExportView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { dismiss() } } }
             .fileExporter(isPresented: $exporting, document: document, contentType: contentType, defaultFilename: filename) { result in
                 switch result {
-                case .success: status = "ファイルを書き出しました。"
-                case .failure: status = "ファイルを保存できませんでした。元のデータは変更していません。"
+                case .success: status = String(localized: "ファイルを書き出しました。")
+                case .failure: status = String(localized: "ファイルを保存できませんでした。元のデータは変更していません。")
                 }
             }
         }
@@ -75,7 +75,7 @@ struct DataExportView: View {
             filename = asJSON ? "Mill-backup" : "Mill-cards"
             status = nil; exporting = true
         } catch {
-            status = "データの整合性を確認できないため書き出しを中止しました。元のデータは保持されています。"
+            status = String(localized: "データの整合性を確認できないため書き出しを中止しました。元のデータは保持されています。")
         }
     }
 }

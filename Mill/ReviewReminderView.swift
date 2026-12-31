@@ -10,7 +10,7 @@ struct ReviewReminderView: View {
     @State private var time = Calendar.current.date(bySettingHour: 19, minute: 0, second: 0, of: Date()) ?? Date()
     @State private var pendingPlan: ReviewReminderPlan?
     @State private var busy = false
-    @State private var status = "設定を確認中"
+    @State private var status = String(localized: "設定を確認中")
     @State private var initialized = false
 
     var body: some View {
@@ -22,7 +22,7 @@ struct ReviewReminderView: View {
                     Text(status).foregroundStyle(.secondary)
                     if let plan = pendingPlan {
                         LabeledContent("現在の時刻", value: String(format: "%02d:%02d", plan.hour, plan.minute))
-                        LabeledContent("対象", value: decks.first { $0.id == plan.deckID }?.name ?? (plan.deckID == nil ? "すべてのカード" : "単語帳が見つかりません"))
+                        LabeledContent("対象", value: decks.first { $0.id == plan.deckID }?.name ?? (plan.deckID == nil ? String(localized: "すべてのカード") : String(localized: "単語帳が見つかりません")))
                     }
                 }
                 Section("通知する時刻・対象") {
@@ -31,7 +31,7 @@ struct ReviewReminderView: View {
                         Text("すべてのカード").tag(UUID?.none)
                         ForEach(decks) { deck in Text(deck.name).tag(Optional(deck.id)) }
                     }
-                    Button(pendingPlan == nil ? "通知を有効にする" : "設定を更新") {
+                    Button(LocalizedStringKey(pendingPlan == nil ? "通知を有効にする" : "設定を更新")) {
                         Task { await schedule() }
                     }.disabled(busy || !initialized)
                     if pendingPlan != nil {
@@ -66,11 +66,11 @@ struct ReviewReminderView: View {
             time = Calendar.current.date(bySettingHour: plan.hour, minute: plan.minute, second: 0, of: Date()) ?? Date()
         }
         if settings.authorizationStatus == .denied {
-            status = "端末の設定で通知が許可されていません。設定アプリで変更できます。"
+            status = String(localized: "端末の設定で通知が許可されていません。設定アプリで変更できます。")
         } else if plan != nil {
-            status = "毎日の通知を登録済みです。"
+            status = String(localized: "毎日の通知を登録済みです。")
         } else {
-            status = "復習通知は設定されていません。"
+            status = String(localized: "復習通知は設定されていません。")
         }
         initialized = true
     }
@@ -95,7 +95,7 @@ struct ReviewReminderView: View {
             }
             let content = UNMutableNotificationContent()
             content.title = "Mill"
-            content.body = "今日の復習を始めませんか？"
+            content.body = String(localized: "今日の復習を始めませんか？")
             content.sound = .default
             content.userInfo = ["deck": plan.route]
             let trigger = UNCalendarNotificationTrigger(dateMatching: plan.dateComponents, repeats: true)
@@ -103,7 +103,7 @@ struct ReviewReminderView: View {
             await refresh(loadDraft: false)
         } catch {
             await refresh(loadDraft: false)
-            status = "通知を登録できませんでした。既存の通知設定を確認して、もう一度お試しください。"
+            status = String(localized: "通知を登録できませんでした。既存の通知設定を確認して、もう一度お試しください。")
         }
     }
 }

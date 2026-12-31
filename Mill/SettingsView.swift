@@ -60,7 +60,7 @@ struct SettingsView: View {
                         .disabled(DraftRules.optionalText(newDeckName) == nil || newDeckName.count > 80)
                     }
                 }
-                Section(editingID == nil ? "新しいカード" : "カードを編集") {
+                Section(LocalizedStringKey(editingID == nil ? "新しいカード" : "カードを編集")) {
                     TextField("質問", text: $newQuestion, axis: .vertical)
                         .accessibilityIdentifier("newQuestion")
                     TextField("答え", text: $newAnswer, axis: .vertical)
@@ -77,7 +77,7 @@ struct SettingsView: View {
                             Text("最重要").tag(2)
                         }
                     }
-                    Button(editingID == nil ? "登録" : "変更を保存", action: validateSave)
+                    Button(LocalizedStringKey(editingID == nil ? "登録" : "変更を保存"), action: validateSave)
                         .disabled(!draft.isValid || selectedDeckID == nil)
                         .accessibilityIdentifier("saveCard")
                     if editingID != nil { Button("編集を取り消す", action: clearDraft) }
@@ -85,7 +85,7 @@ struct SettingsView: View {
                 Section("登録済み（\(filteredCards.count)件）") {
                     TextField("質問・答え・読み・タグを検索", text: $search)
                         .accessibilityIdentifier("searchCards")
-                    Button(selectionMode ? "選択を終了" : "カードをまとめて移動") {
+                    Button(LocalizedStringKey(selectionMode ? "選択を終了" : "カードをまとめて移動")) {
                         selectionMode.toggle(); selectedWords = []
                     }
                     if selectionMode {
@@ -139,7 +139,7 @@ struct SettingsView: View {
                 if editingID == nil {
                     Button("既存カードを更新") { if let duplicateWord { save(updating: duplicateWord) } }
                 }
-                Button(editingID == nil ? "別カードとして登録" : "このカードを保存") { save(updating: editingWord) }
+                Button(LocalizedStringKey(editingID == nil ? "別カードとして登録" : "このカードを保存")) { save(updating: editingWord) }
                 Button("キャンセル", role: .cancel) {}
             } message: {
                 Text(duplicateWord.map { "既存の答え：\($0.answer)" } ?? "登録内容を確認してください。")
@@ -210,7 +210,7 @@ struct SettingsView: View {
             clearDraft()
         } catch {
             modelContext.rollback()
-            errorMessage = "入力は保持しました。端末の空き容量などを確認して再度お試しください。"
+            errorMessage = String(localized: "入力は保持しました。端末の空き容量などを確認して再度お試しください。")
         }
     }
 
@@ -239,7 +239,7 @@ struct SettingsView: View {
             try CardStore.move(cards, to: target, allWords: words, context: modelContext)
             if cards.contains(where: { $0.persistentModelID == editingID }) { clearDraft() }
             selectedWords = []; selectionMode = false; showMove = false
-        } catch { modelContext.rollback(); showMove = false; errorMessage = "カードを移動できませんでした。" }
+        } catch { modelContext.rollback(); showMove = false; errorMessage = String(localized: "カードを移動できませんでした。") }
     }
 
     private func clearDraft() {
@@ -256,7 +256,7 @@ struct SettingsView: View {
     private func addDeck() {
         guard let name = DraftRules.optionalText(newDeckName), name.count <= 80 else { return }
         guard !decks.contains(where: { DraftRules.normalizedQuestion($0.name) == DraftRules.normalizedQuestion(name) }) else {
-            errorMessage = "同じ名前の単語帳が既にあります。"
+            errorMessage = String(localized: "同じ名前の単語帳が既にあります。")
             return
         }
         let deck = Deck(name: name)
@@ -267,7 +267,7 @@ struct SettingsView: View {
             newDeckName = ""
         } catch {
             modelContext.rollback()
-            errorMessage = "単語帳を作成できませんでした。"
+            errorMessage = String(localized: "単語帳を作成できませんでした。")
         }
     }
 
@@ -279,7 +279,7 @@ struct SettingsView: View {
             if cards.contains(where: { $0.persistentModelID == editingID }) { clearDraft() }
         } catch {
             modelContext.rollback()
-            errorMessage = "カードをごみ箱へ移動できませんでした。"
+            errorMessage = String(localized: "カードをごみ箱へ移動できませんでした。")
         }
     }
 }

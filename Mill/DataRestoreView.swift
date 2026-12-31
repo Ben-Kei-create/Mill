@@ -46,7 +46,7 @@ struct DataRestoreView: View {
                 preview = try BackupStore.plan(value, context: context)
                 archive = value
             } catch {
-                status = "Millの対応するJSONを読み込めませんでした。現在のデータは変更していません。"
+                status = String(localized: "Millの対応するJSONを読み込めませんでした。現在のデータは変更していません。")
             }
         }
     }
@@ -55,14 +55,14 @@ struct DataRestoreView: View {
         guard let archive, let preview else { return }
         do {
             if try BackupStore.apply(archive, reviewedPlan: preview, context: context) {
-                status = "\(preview.additions)件を追加しました。元のデータは保持されています。"
+                status = String(localized: "\(preview.additions)件を追加しました。元のデータは保持されています。")
                 self.archive = nil; self.preview = nil
             } else {
                 self.preview = try BackupStore.plan(archive, context: context)
-                status = "現在のデータが変化したため、更新された差分を確認してください。"
+                status = String(localized: "現在のデータが変化したため、更新された差分を確認してください。")
             }
         } catch {
-            status = "復元できませんでした。追加処理は取り消し、元のデータを保持しました。"
+            status = String(localized: "復元できませんでした。追加処理は取り消し、元のデータを保持しました。")
         }
     }
 }

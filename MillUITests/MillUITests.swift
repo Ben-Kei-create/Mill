@@ -1,9 +1,23 @@
 import XCTest
 
 final class MillUITests: XCTestCase {
+    func testEnglishHomeAndReviewLabels() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let add = app.buttons["addFirstCard"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        XCTAssertEqual(add.label, "Add a card")
+        XCTAssertTrue(app.buttons["reviewHome"].exists)
+        XCTAssertEqual(app.buttons["reviewHome"].label, "Today's review")
+        app.buttons["reviewHome"].tap()
+        XCTAssertTrue(app.buttons["startReview"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["startReview"].label, "Start review")
+    }
+
     func testCreateRevealAndCycleCard() {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing"]
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
         app.launch()
         XCTAssertTrue(app.buttons["addFirstCard"].waitForExistence(timeout: 10))
         app.buttons["addFirstCard"].tap()
@@ -29,7 +43,7 @@ final class MillUITests: XCTestCase {
 
     func testDeleteCurrentCardReturnsToEmptyState() {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing"]
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
         app.launch()
         app.buttons["addFirstCard"].tap()
         let question = app.descendants(matching: .any)["newQuestion"].firstMatch
@@ -51,7 +65,7 @@ final class MillUITests: XCTestCase {
     }
     func testReviewRequiresRevealThenRecordsRating() {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing"]
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
         app.launch()
         XCTAssertTrue(app.buttons["addFirstCard"].waitForExistence(timeout: 10))
         app.buttons["addFirstCard"].tap()
