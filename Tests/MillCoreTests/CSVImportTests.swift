@@ -33,4 +33,18 @@ final class CSVImportTests: XCTestCase {
         XCTAssertFalse(CardDraft(question: String(repeating: "字", count: 2001), answer: "A").isValid)
         XCTAssertTrue(CardDraft(question: String(repeating: "字", count: 2000), answer: "A").isValid)
     }
+    func testUnicodeDuplicateNormalizationAndRecordLimit() throws {
+        let csv = "質問,答え\nＡＢＣ,最初\nabc,次\nCafe\u{0301},絵文字😊\nCafé,終わり"
+        let rows = try CSVParser.parse(Data(csv.utf8))
+        let keys = rows.dropFirst().compactMap { CSVRowValidator.card(from: $0, mapping: .init()) }
+            .map { DraftRules.normalizedQuestion($0.draft.question) }
+        XCTAssertEqual(keys[0], keys[1])
+        XCTAssertEqual(keys[2], keys[3])
+        XCTAssertEqual(rows[3].cells[1], "絵文字😊")
+        let allowed = "Q,A\n" + Array(repeating: "a,b", count: 2_000).joined(separator: "\n")
+        XCTAssertEqual(try CSVParser.parse(Data(allowed.utf8)).count, 2_001)
+        XCTAssertThrowsError(try CSVParser.parse(Data((allowed + "\nc,d").utf8))) {
+            XCTAssertEqual($0 as? CSVImportError, .tooManyRecords)
+        }
+    }
 }

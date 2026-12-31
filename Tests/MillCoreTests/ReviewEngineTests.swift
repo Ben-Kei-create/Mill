@@ -63,4 +63,25 @@ final class ReviewEngineTests: XCTestCase {
         XCTAssertEqual(ReviewEngine.estimatedMinutes(cardCount: 5), 2)
         XCTAssertEqual(ReviewEngine.estimatedMinutes(cardCount: 20), 5)
     }
+    func testCalendarDayAcrossDSTAndTimezoneChange() throws {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let before = try XCTUnwrap(local.date(from: .init(year: 2026, month: 3, day: 7, hour: 12)))
+        let key = ReviewKey(cardID: card, direction: .forward)
+        let rated = ReviewEngine.rate(key: key, sessionID: sessionID, rating: .correct, history: [], now: before, calendar: local)
+        XCTAssertEqual(local.component(.hour, from: rated.dueAt), 12)
+        XCTAssertEqual(rated.dueAt.timeIntervalSince(before), 23 * 3600)
+        // The local day boundary changes daily count; switching calendar does not change stored dueAt.
+        let next = before.addingTimeInterval(12 * 3600)
+        XCTAssertFalse(local.isDate(before, inSameDayAs: next))
+        XCTAssertEqual(ReviewEngine.newCountToday(history: [rated], now: next, calendar: local), 0)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let utcBefore = try XCTUnwrap(utc.date(from: .init(year: 2026, month: 3, day: 7, hour: 20)))
+        XCTAssertEqual(before, utcBefore)
+        XCTAssertEqual(ReviewEngine.plan(candidates: [.init(id: card, importance: 0)], direction: .forward,
+                                         history: [rated], now: rated.dueAt.addingTimeInterval(-1), calendar: utc, dailyNewLimit: 0), [])
+        XCTAssertEqual(ReviewEngine.plan(candidates: [.init(id: card, importance: 0)], direction: .forward,
+                                         history: [rated], now: rated.dueAt, calendar: utc, dailyNewLimit: 0), [card])
+    }
 }

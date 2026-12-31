@@ -114,4 +114,44 @@ final class CardStoreTests: XCTestCase {
         XCTAssertEqual(try context.fetch(FetchDescriptor<ReviewLog>()).compactMap(\.entry), [history])
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<Word>()), 3)
     }
+    func testOnlyEmptyNonLastDeckCanBeDeletedWithoutDanglingCards() throws {
+        let container = try memoryStore()
+        let context = container.mainContext
+        let active = Deck(name: "Active"), trashed = Deck(name: "Trash"), empty = Deck(name: "Empty")
+        let activeID = active.id, trashedID = trashed.id, emptyID = empty.id
+        for deck in [active, trashed, empty] { context.insert(deck) }
+        let card = Word(question: "A", answer: "B", deckID: activeID)
+        let trash = Word(question: "T", answer: "T", deckID: trashedID)
+        trash.deletedAt = Date()
+        context.insert(card); context.insert(trash)
+        let key = ReviewKey(cardID: try XCTUnwrap(trash.stableID), direction: .forward)
+        let entry = ReviewEngine.rate(key: key, sessionID: UUID(), rating: .correct, history: [], now: .now, calendar: .current)
+        context.insert(ReviewLog(entry))
+        try context.save()
+        XCTAssertFalse(try CardStore.deleteEmptyDeck(id: activeID, context: context))
+        XCTAssertFalse(try CardStore.deleteEmptyDeck(id: trashedID, context: context))
+        XCTAssertTrue(try CardStore.deleteEmptyDeck(id: emptyID, context: context))
+        XCTAssertFalse(try CardStore.deleteEmptyDeck(id: emptyID, context: context))
+        let deckIDs = Set(try context.fetch(FetchDescriptor<Deck>()).map(\.id))
+        let cards = try context.fetch(FetchDescriptor<Word>())
+        XCTAssertEqual(deckIDs, [activeID, trashedID])
+        XCTAssertTrue(cards.allSatisfy { $0.deckID.map(deckIDs.contains) == true })
+        XCTAssertEqual(try context.fetch(FetchDescriptor<ReviewLog>()).compactMap(\.entry), [entry])
+        XCTAssertNotNil(trash.deletedAt)
+    }
+
+    func testLastDeckAndUnsavedChangesAreProtected() throws {
+        let container = try memoryStore()
+        let context = container.mainContext
+        let one = Deck(name: "One")
+        context.insert(one); try context.save()
+        XCTAssertFalse(try CardStore.deleteEmptyDeck(id: one.id, context: context))
+        let two = Deck(name: "Two")
+        context.insert(two); try context.save()
+        one.name = "Unsaved"
+        XCTAssertFalse(try CardStore.deleteEmptyDeck(id: two.id, context: context))
+        XCTAssertTrue(context.hasChanges)
+        context.rollback()
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Deck>()), 2)
+    }
 }

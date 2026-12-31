@@ -321,3 +321,11 @@
 "%lld / %lld件を表示" = "Showing %lld / %lld";
 "さらに%lld件表示" = "Show %lld more";
 "質問を検索" = "Search questions";
+
+// Empty deck removal
+"空の単語帳を削除" = "Delete empty deck";
+"カードが残っている単語帳（ゴミ箱のカードを含む）や最後の単語帳は削除できません。" = "Decks containing cards, including trashed cards, and the last deck cannot be deleted.";
+"空の単語帳を削除しますか？" = "Delete this empty deck?";
+"カードや復習履歴は削除されません。対象の通知設定は必要に応じて更新してください。" = "Cards and review history are not deleted. Update any reminder targeting this deck as needed.";
+"カードが残っているか、最後の単語帳です。データは削除していません。" = "The deck contains cards or is the last deck. Nothing was deleted.";
+"単語帳を削除できませんでした。データは保持されています。" = "Unable to delete the deck. Data has been preserved.";

@@ -22,6 +22,9 @@ struct DeckEditorView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query private var decks: [Deck]
+    @Query private var words: [Word]
+    private let deckID: UUID
+    @State private var showDelete = false
     @State private var name: String
     @State private var color: String
     @State private var icon: String
@@ -29,9 +32,14 @@ struct DeckEditorView: View {
 
     init(deck: Deck) {
         self.deck = deck
+        self.deckID = deck.id
         _name = State(initialValue: deck.name)
         _color = State(initialValue: deck.colorName.flatMap { DeckAppearance.colors.contains($0) ? $0 : nil } ?? DeckAppearance.colors[0])
         _icon = State(initialValue: DeckAppearance.icon(deck.iconName))
+    }
+
+    private var canDelete: Bool {
+        decks.count > 1 && !words.contains(where: { $0.deckID == deckID })
     }
 
     var body: some View {
@@ -49,6 +57,13 @@ struct DeckEditorView: View {
                     }
                     Label(name.isEmpty ? String(localized: "プレビュー") : name, systemImage: icon).foregroundStyle(DeckAppearance.color(color))
                 }
+                Section("空の単語帳を削除") {
+                    Text("カードが残っている単語帳（ゴミ箱のカードを含む）や最後の単語帳は削除できません。")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Button("空の単語帳を削除", role: .destructive) { showDelete = true }
+                        .disabled(!canDelete)
+                        .accessibilityIdentifier("deleteEmptyDeck")
+                }
             }
             .navigationTitle("単語帳を編集")
             .toolbar {
@@ -57,9 +72,26 @@ struct DeckEditorView: View {
                     Button("保存", action: save).disabled(DraftRules.optionalText(name) == nil || name.count > 80)
                 }
             }
+            .confirmationDialog("空の単語帳を削除しますか？", isPresented: $showDelete, titleVisibility: .visible) {
+                Button("削除", role: .destructive, action: deleteDeck)
+                Button("キャンセル", role: .cancel) {}
+            } message: {
+                Text("カードや復習履歴は削除されません。対象の通知設定は必要に応じて更新してください。")
+            }
             .alert("保存できませんでした", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
+        }
+    }
+    private func deleteDeck() {
+        do {
+            guard try CardStore.deleteEmptyDeck(id: deckID, context: context) else {
+                error = String(localized: "カードが残っているか、最後の単語帳です。データは削除していません。")
+                return
+            }
+            dismiss()
+        } catch {
+            self.error = String(localized: "単語帳を削除できませんでした。データは保持されています。")
         }
     }
     private func save() {

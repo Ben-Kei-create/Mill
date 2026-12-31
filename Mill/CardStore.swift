@@ -70,6 +70,20 @@ enum CardStore {
         try context.save()
     }
 
+    /// Deleting an empty deck is intentionally separate from moving or
+    /// trashing cards. A trashed card still references its original deck.
+    static func deleteEmptyDeck(id: UUID, context: ModelContext) throws -> Bool {
+        guard !context.hasChanges else { return false }
+        let decks = try context.fetch(FetchDescriptor<Deck>())
+        guard decks.count > 1,
+              let deck = decks.first(where: { $0.id == id }) else { return false }
+        let cards = try context.fetch(FetchDescriptor<Word>())
+        guard !cards.contains(where: { $0.deckID == id }) else { return false }
+        context.delete(deck)
+        do { try context.save(); return true }
+        catch { context.rollback(); throw error }
+    }
+
     static func duplicate(question: String, deckID: UUID, in words: [Word], except id: PersistentIdentifier? = nil) -> Word? {
         let normalized = DraftRules.normalizedQuestion(question)
         return ordered(words).first {
