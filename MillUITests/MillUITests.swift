@@ -1,6 +1,36 @@
 import XCTest
 
 final class MillUITests: XCTestCase {
+    func testUnsavedCardSurvivesBackgroundAndCloseCancellation() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let add = app.buttons["addFirstCard"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let question = app.descendants(matching: .any)["newQuestion"].firstMatch
+        let answer = app.descendants(matching: .any)["newAnswer"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.tap(); question.typeText("Draft question")
+        answer.tap(); answer.typeText("Draft answer")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        XCTAssertEqual(question.value as? String, "Draft question")
+        XCTAssertEqual(answer.value as? String, "Draft answer")
+        app.buttons["Close"].tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Keep editing"].tap()
+        XCTAssertEqual(question.value as? String, "Draft question")
+        XCTAssertEqual(answer.value as? String, "Draft answer")
+        app.buttons["saveCard"].tap()
+        XCTAssertTrue(app.staticTexts["Draft question"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.staticTexts["cardQuestion"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["cardQuestion"].label, "Draft question")
+    }
+
     func testEnglishHomeAndReviewLabels() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

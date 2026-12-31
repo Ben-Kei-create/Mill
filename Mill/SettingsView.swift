@@ -28,6 +28,23 @@ struct SettingsView: View {
     @State private var showDeckEditor = false
     @State private var showCSV = false
     @State private var errorMessage: String?
+    @State private var baseline = EditorSnapshot()
+    @State private var discardIntent: DiscardIntent?
+
+    private struct EditorSnapshot: Equatable {
+        var question = "", answer = "", reading = "", example = "", tags = ""
+        var importance = 0
+        var deckID: UUID?
+    }
+    private enum DiscardIntent {
+        case close, clear, edit(PersistentIdentifier), duplicate(PersistentIdentifier)
+    }
+    private var snapshot: EditorSnapshot {
+        .init(question: newQuestion, answer: newAnswer, reading: newReading,
+              example: newExample, tags: newTags, importance: importance,
+              deckID: editingID == nil ? nil : selectedDeckID)
+    }
+    private var hasUnsavedChanges: Bool { snapshot != baseline }
 
     private var draft: CardDraft { .init(question: newQuestion, answer: newAnswer) }
     private var editingWord: Word? { words.first { $0.persistentModelID == editingID } }
@@ -83,7 +100,8 @@ struct SettingsView: View {
                     Button(LocalizedStringKey(editingID == nil ? "登録" : "変更を保存"), action: validateSave)
                         .disabled(!draft.isValid || selectedDeckID == nil)
                         .accessibilityIdentifier("saveCard")
-                    if editingID != nil { Button("編集を取り消す", action: clearDraft) }
+                    if editingID != nil || hasUnsavedChanges { Button("編集を取り消す") { requestDiscard(.clear) } }
+                    if hasUnsavedChanges { Text("未保存の変更があります").font(.caption).foregroundStyle(.secondary) }
                 }
                 Section("登録済み（\(filtered.count)件）") {
                     TextField("質問・答え・読み・タグを検索", text: $search)
@@ -97,7 +115,7 @@ struct SettingsView: View {
                         Button("選択した\(selectedWords.count)件の移動先を指定") {
                             moveTargetID = decks.first { $0.id != selectedDeckID }?.id
                             showMove = true
-                        }.disabled(selectedWords.isEmpty || decks.count < 2)
+                        }.disabled(selectedWords.isEmpty || decks.count < 2 || hasUnsavedChanges)
                     }
                     if filtered.isEmpty { Text("まだカードはありません").foregroundStyle(.secondary) }
                     if !filtered.isEmpty {
@@ -113,7 +131,7 @@ struct SettingsView: View {
                         Button {
                             if selectionMode {
                                 if !selectedWords.insert(word.persistentModelID).inserted { selectedWords.remove(word.persistentModelID) }
-                            } else { beginEdit(word) }
+                            } else { requestDiscard(.edit(word.persistentModelID)) }
                         } label: {
                             HStack {
                                 if selectionMode { Image(systemName: selectedWords.contains(word.persistentModelID) ? "checkmark.circle.fill" : "circle") }
@@ -129,7 +147,7 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("manageCardRow")
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                            if !selectionMode { Button("複製") { duplicateDraft(word) }.tint(.blue) }
+                            if !selectionMode { Button("複製") { requestDiscard(.duplicate(word.persistentModelID)) }.tint(.blue) }
                         }
                     }
                     .onDelete(perform: selectionMode ? nil : { offsets in moveToTrash(offsets: offsets, visible: visible) })
@@ -140,7 +158,7 @@ struct SettingsView: View {
             }
             .navigationTitle("単語管理")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("閉じる") { dismiss() } }
+                ToolbarItem(placement: .topBarLeading) { Button("閉じる") { requestDiscard(.close) } }
                 ToolbarItem(placement: .topBarTrailing) { EditButton() }
             }
             .onAppear { if selectedDeckID == nil { selectedDeckID = decks.first?.id } }
@@ -178,12 +196,41 @@ struct SettingsView: View {
                         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("キャンセル") { showMove = false } } }
                 }
             }
+            .alert("未保存の変更を破棄しますか？", isPresented: Binding(
+                get: { discardIntent != nil }, set: { if !$0 { discardIntent = nil } }
+            ), presenting: discardIntent) { intent in
+                Button("変更を破棄", role: .destructive) {
+                    perform(intent)
+                    discardIntent = nil
+                }
+                Button("編集を続ける", role: .cancel) { discardIntent = nil }
+            } message: { _ in
+                Text("保存していない入力は失われます。")
+            }
             .alert("保存できませんでした", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
             )) {
                 Button("OK", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "") }
+        }
+        .interactiveDismissDisabled(hasUnsavedChanges)
+    }
+
+    private func requestDiscard(_ intent: DiscardIntent) {
+        if case .edit(let id) = intent, editingID == id { return }
+        if hasUnsavedChanges { discardIntent = intent }
+        else { perform(intent) }
+    }
+
+    private func perform(_ intent: DiscardIntent) {
+        switch intent {
+        case .close: dismiss()
+        case .clear: clearDraft()
+        case .edit(let id), .duplicate(let id):
+            guard let word = words.first(where: { $0.persistentModelID == id && $0.deletedAt == nil }) else { return }
+            if case .duplicate = intent { duplicateDraft(word) }
+            else { beginEdit(word) }
         }
     }
 
@@ -239,15 +286,18 @@ struct SettingsView: View {
         newTags = word.tags ?? ""
         importance = word.importance ?? 0
         selectedDeckID = word.deckID
+        baseline = snapshot
     }
 
     private func duplicateDraft(_ word: Word) {
         beginEdit(word)
         editingID = nil
         duplicateID = nil
+        baseline = EditorSnapshot()
     }
 
     private func moveSelection() {
+        if hasUnsavedChanges { errorMessage = String(localized: "先に編集中のカードを保存または取り消してください。"); return }
         guard let target = moveTargetID, decks.contains(where: { $0.id == target }), target != selectedDeckID else { return }
         let cards = CardStore.ordered(words.filter { selectedWords.contains($0.persistentModelID) && $0.deletedAt == nil && $0.deckID == selectedDeckID })
         guard !cards.isEmpty else { return }
@@ -267,6 +317,7 @@ struct SettingsView: View {
         importance = 0
         editingID = nil
         duplicateID = nil
+        baseline = EditorSnapshot()
     }
 
     private func addDeck() {
@@ -288,6 +339,7 @@ struct SettingsView: View {
     }
 
     private func moveToTrash(offsets: IndexSet, visible: [Word]) {
+        if hasUnsavedChanges { errorMessage = String(localized: "先に編集中のカードを保存または取り消してください。"); return }
         let cards = offsets.compactMap { visible.indices.contains($0) ? visible[$0] : nil }
         for card in cards { card.deletedAt = Date() }
         do {
