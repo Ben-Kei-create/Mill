@@ -28,11 +28,11 @@ struct ProgressDashboard: View {
     var body: some View {
         List {
             Section("今日の学習") {
-                LabeledContent("回答完了（方向別）", value: "\(today.count)件")
-                LabeledContent("新規学習", value: "\(ReviewEngine.newCountToday(history: history, now: now, calendar: .current))件")
-                LabeledContent("期限到来の復習", value: "\(ReviewStatistics.dueCount(cardIDs: activeIDs, entries: history, now: now))件")
-                LabeledContent("連続学習", value: "\(ReviewStatistics.streak(history, now: now, calendar: .current))日")
-                LabeledContent("直近7日の復習画面滞在", value: "\(minutes)分")
+                LabeledContent("回答完了（方向別）", value: String(localized: "\(today.count)件"))
+                LabeledContent("新規学習", value: String(localized: "\(ReviewEngine.newCountToday(history: history, now: now, calendar: .current))件"))
+                LabeledContent("期限到来の復習", value: String(localized: "\(ReviewStatistics.dueCount(cardIDs: activeIDs, entries: history, now: now))件"))
+                LabeledContent("連続学習", value: String(localized: "\(ReviewStatistics.streak(history, now: now, calendar: .current))日"))
+                LabeledContent("直近7日の復習画面滞在", value: String(localized: "\(minutes)分"))
                 Text("画面が開き、復習中でアプリが前面にある時間のみ。以前の未計測時間は含みません。")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -100,11 +100,11 @@ struct ProgressDashboard: View {
     }
     @ViewBuilder private func ratingRow(cardID: UUID, direction: ReviewDirection) -> some View {
         let key = ReviewKey(cardID: cardID, direction: direction)
-        let name = direction == .forward ? "問題→答え" : "答え→問題"
+        let name = direction == .forward ? String(localized: "問題→答え") : String(localized: "答え→問題")
         if let entry = ReviewEngine.latest(history, for: key) {
             HStack {
                 VStack(alignment: .leading) {
-                    Text("\(name)：\(entry.rating == .correct ? "正解" : entry.rating == .hard ? "難しい" : "不正解")")
+                    Text("\(name)：\(ratingName(entry.rating))")
                     Text("次回：\(entry.dueAt.formatted(date: .abbreviated, time: .shortened))")
                 }.font(.caption).foregroundStyle(.secondary)
                 Spacer()
@@ -113,10 +113,17 @@ struct ProgressDashboard: View {
             }
         } else { Text("\(name)：未学習").font(.caption).foregroundStyle(.secondary) }
     }
+    private func ratingName(_ rating: ReviewRating) -> String {
+        switch rating {
+        case .correct: return String(localized: "正解")
+        case .hard: return String(localized: "難しい")
+        case .again: return String(localized: "不正解")
+        }
+    }
     private func correct(_ rating: ReviewRating) {
         guard let record = correction, let entry = record.entry, let replacement = ReviewStatistics.corrected(entry, rating: rating, history: history, calendar: .current) else { correction = nil; return }
         record.rating = replacement.rating.rawValue; record.intervalDays = replacement.intervalDays; record.dueAt = replacement.dueAt
         do { try context.save(); now = Date(); correction = nil }
-        catch { context.rollback(); correction = nil; self.error = "回答履歴は保持されています。" }
+        catch { context.rollback(); correction = nil; self.error = String(localized: "回答履歴は保持されています。") }
     }
 }

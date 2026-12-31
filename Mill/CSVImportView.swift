@@ -66,7 +66,7 @@ struct CSVImportView: View {
                 Section("取込先：\(deckName)") {
                     Text("UTF-8またはBOM付きUTF-16、2MBまで。CSVの列を指定し、保存前に内容を確認します。")
                         .font(.subheadline).foregroundStyle(.secondary)
-                    Button(rows.isEmpty ? "CSVを選択" : "別のCSVを選択") { showFilePicker = true }
+                    Button(rows.isEmpty ? LocalizedStringKey("CSVを選択") : LocalizedStringKey("別のCSVを選択")) { showFilePicker = true }
                         .disabled(importing)
                         .accessibilityIdentifier("chooseCSV")
                 }
@@ -85,7 +85,7 @@ struct CSVImportView: View {
                         LabeledContent("取込可能", value: "\(validDataCount)")
                         LabeledContent("要修正", value: "\(dataRows.count - validDataCount)")
                         LabeledContent("重複候補（同じ質問）", value: "\(duplicates.count)")
-                        Picker("重複の扱い", selection: $duplicatePolicy) { ForEach(DuplicatePolicy.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                        Picker("重複の扱い", selection: $duplicatePolicy) { ForEach(DuplicatePolicy.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) } }
                         if duplicatePolicy == .update {
                             Text("既存カードの答えと読み・例文・タグ（割り当てた列のみ）を更新し、復習履歴と重要度は残します。CSV内の重複は後の行が優先されます。")
                                 .font(.caption).foregroundStyle(.secondary)
@@ -152,9 +152,9 @@ struct CSVImportView: View {
 
     private func columnTitle(_ index: Int) -> String {
         let header = rows.first.flatMap { $0.cells.indices.contains(index) ? $0.cells[index] : nil } ?? ""
-        return hasHeader && !header.isEmpty ? "\(index + 1)：\(header)" : "列 \(index + 1)"
+        return hasHeader && !header.isEmpty ? String(localized: "\(index + 1)：\(header)") : String(localized: "列 \(index + 1)")
     }
-    private func optionalPicker(_ title: String, selection: Binding<Int?>) -> some View {
+    private func optionalPicker(_ title: LocalizedStringKey, selection: Binding<Int?>) -> some View {
         Picker(title, selection: selection) {
             Text("取込しない").tag(Int?.none)
             ForEach(columns, id: \.self) { Text(columnTitle($0)).tag(Optional($0)) }
@@ -172,7 +172,20 @@ struct CSVImportView: View {
             guard (next.map({ $0.cells.count }).max() ?? 0) >= 2 else { throw CSVImportError.tooFewColumns }
             rows = next; hasHeader = true; mapping = CSVMapping(); report = false; failures = []
             added = 0; updated = 0; skipped = 0
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = csvErrorMessage(error) }
+    }
+
+    private func csvErrorMessage(_ error: Error) -> String {
+        guard let error = error as? CSVImportError else { return error.localizedDescription }
+        switch error {
+        case .unsupportedEncoding: return String(localized: "文字コードを読み取れません。UTF-8またはBOM付きUTF-16で保存してください。")
+        case .malformedQuote(let record): return String(localized: "レコード\(record)の引用符が正しく閉じられていません。")
+        case .tooManyRecords: return String(localized: "1回に読み込めるのは最大2,000データ行です。ファイルを分割してください。")
+        case .tooManyColumns(let record): return String(localized: "レコード\(record)が64列を超えています。必要な列だけに絞ってください。")
+        case .tooFewColumns: return String(localized: "質問と答えに対応する2列以上が必要です。")
+        case .empty: return String(localized: "CSVが空です。")
+        case .tooLarge: return String(localized: "CSVは2MB以下に分割してください。")
+        }
     }
 
     @MainActor
@@ -193,12 +206,12 @@ struct CSVImportView: View {
             var deferredKeys = Set<String>()
             for row in selectedRows {
                 guard let card = CSVRowValidator.card(from: row, mapping: mapping) else {
-                    failures.append(.init(row: row, reason: "質問・答えが空、2,000文字超過、または割り当て列が不足。", retryable: false))
+                    failures.append(.init(row: row, reason: String(localized: "質問・答えが空、2,000文字超過、または割り当て列が不足。"), retryable: false))
                     continue
                 }
                 let key = DraftRules.normalizedQuestion(card.draft.question)
                 if duplicatePolicy == .update && deferredKeys.contains(key) {
-                    failures.append(.init(row: row, reason: "同じ質問の先行レコードが保存できなかったため、更新を保留しました。", retryable: true))
+                    failures.append(.init(row: row, reason: String(localized: "同じ質問の先行レコードが保存できなかったため、更新を保留しました。"), retryable: true))
                     continue
                 }
                 if let existing = known[key], duplicatePolicy != .keep {
@@ -209,13 +222,13 @@ struct CSVImportView: View {
                     if mapping.tags != nil { existing.tags = card.tags }
                     existing.updatedAt = Date()
                     do { try context.save(); updated += 1 }
-                    catch { context.rollback(); deferredKeys.insert(key); failures.append(.init(row: row, reason: "既存カードを更新できませんでした。", retryable: true)) }
+                    catch { context.rollback(); deferredKeys.insert(key); failures.append(.init(row: row, reason: String(localized: "既存カードを更新できませんでした。"), retryable: true)) }
                 } else {
                     let word = Word(question: card.draft.question, answer: card.draft.answer, deckID: deckID,
                                     sortOrder: order, reading: card.reading, example: card.example, tags: card.tags)
                     context.insert(word)
                     do { try context.save(); added += 1; order += 1; known[key] = word }
-                    catch { context.rollback(); if duplicatePolicy == .update { deferredKeys.insert(key) }; failures.append(.init(row: row, reason: "カードを保存できませんでした。", retryable: true)) }
+                    catch { context.rollback(); if duplicatePolicy == .update { deferredKeys.insert(key) }; failures.append(.init(row: row, reason: String(localized: "カードを保存できませんでした。"), retryable: true)) }
                 }
                 await Task.yield()
             }

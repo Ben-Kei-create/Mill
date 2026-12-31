@@ -12,11 +12,16 @@ final class LocalizationTests: XCTestCase {
             ("単語を追加", "Add a card"),
             ("今日の復習", "Today's review"),
             ("思い出せた", "Remembered"),
-            ("JSONから復元", "Restore from JSON")
+            ("JSONから復元", "Restore from JSON"),
+            ("今日の学習", "Learning today"),
+            ("CSVを選択", "Choose CSV"),
+            ("CSVが空です。", "The CSV is empty."),
+            ("レコード%lldの引用符が正しく閉じられていません。", "Unclosed or misplaced quotation marks in record %lld.")
         ] {
             XCTAssertEqual(en.localizedString(forKey: key, value: nil, table: nil), translation)
             XCTAssertEqual(ja.localizedString(forKey: key, value: nil, table: nil), key)
         }
+        XCTAssertEqual(en.localizedString(forKey: "%lld%% 正解", value: nil, table: nil), "%lld%% correct")
         XCTAssertEqual(en.localizedString(forKey: "残り %lld / %lld", value: nil, table: nil), "Remaining %lld / %lld")
     }
 }
