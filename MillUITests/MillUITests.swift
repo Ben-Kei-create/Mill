@@ -12,11 +12,55 @@ final class MillUITests: XCTestCase {
         XCTAssertEqual(app.buttons["reviewHome"].label, "Today's review")
         app.buttons["progressHome"].tap()
         XCTAssertTrue(app.navigationBars["Study history"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Learning today"].waitForExistence(timeout: 5))
+        let heading = app.descendants(matching: .any)["progressTodayHeading"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertEqual(heading.label.lowercased(), "learning today")
+        let count = app.descendants(matching: .any)["progressCompletedCount"].firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertTrue(count.label.contains("Answers completed") || count.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Answers completed")).firstMatch.exists, count.debugDescription)
         app.navigationBars["Study history"].buttons.firstMatch.tap()
         app.buttons["reviewHome"].tap()
         XCTAssertTrue(app.buttons["startReview"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["startReview"].label, "Start review")
+    }
+
+    func testResetRequiresTwoConfirmationsAndCancelPreservesFixture() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["addFirstCard"].waitForExistence(timeout: 10))
+        app.buttons["addFirstCard"].tap()
+        let question = app.descendants(matching: .any)["newQuestion"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.tap(); question.typeText("Reset fixture")
+        let answer = app.descendants(matching: .any)["newAnswer"].firstMatch
+        answer.tap(); answer.typeText("Keep until explicitly confirmed")
+        app.buttons["saveCard"].tap()
+        XCTAssertTrue(app.staticTexts["Reset fixture"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        app.buttons["dataExport"].tap()
+        let link = app.descendants(matching: .any)["learningReset"].firstMatch
+        for _ in 0..<5 where !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.isHittable, link.debugDescription)
+        link.tap()
+        let review = app.buttons["resetFinalReview"]
+        for _ in 0..<5 where !review.isHittable { app.swipeUp() }
+        XCTAssertTrue(review.exists)
+        XCTAssertFalse(review.isEnabled)
+        let acknowledgement = app.switches["resetAcknowledgement"]
+        XCTAssertTrue(acknowledgement.exists)
+        acknowledgement.tap()
+        XCTAssertTrue(review.isEnabled)
+        review.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.buttons["Erase"].exists)
+        alert.buttons["Cancel"].tap()
+        XCTAssertFalse(review.isEnabled)
+        app.navigationBars["Erase learning data"].buttons.firstMatch.tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.staticTexts["cardQuestion"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["cardQuestion"].label, "Reset fixture")
     }
 
     func testCreateRevealAndCycleCard() {

@@ -27,14 +27,17 @@ struct ProgressDashboard: View {
 
     var body: some View {
         List {
-            Section("今日の学習") {
+            Section {
                 LabeledContent("回答完了（方向別）", value: String(localized: "\(today.count)件"))
+                    .accessibilityIdentifier("progressCompletedCount")
                 LabeledContent("新規学習", value: String(localized: "\(ReviewEngine.newCountToday(history: history, now: now, calendar: .current))件"))
                 LabeledContent("期限到来の復習", value: String(localized: "\(ReviewStatistics.dueCount(cardIDs: activeIDs, entries: history, now: now))件"))
                 LabeledContent("連続学習", value: String(localized: "\(ReviewStatistics.streak(history, now: now, calendar: .current))日"))
                 LabeledContent("直近7日の復習画面滞在", value: String(localized: "\(minutes)分"))
                 Text("画面が開き、復習中でアプリが前面にある時間のみ。以前の未計測時間は含みません。")
                     .font(.caption).foregroundStyle(.secondary)
+            } header: {
+                Text("今日の学習").textCase(nil).accessibilityIdentifier("progressTodayHeading")
             }
             Section("回答履歴") {
                 Picker("対象期間", selection: $period) {

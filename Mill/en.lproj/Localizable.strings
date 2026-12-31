@@ -291,3 +291,24 @@
 "同じ質問の先行レコードが保存できなかったため、更新を保留しました。" = "Update deferred because an earlier record with the same question could not be saved.";
 "既存カードを更新できませんでした。" = "Unable to update the existing card.";
 "カードを保存できませんでした。" = "Unable to save the card.";
+
+// Data reset and privacy
+"削除する学習データ" = "Learning data to erase";
+"件数を再確認" = "Check counts again";
+"学習時間、途中の復習、復習通知もリセットします。読み上げなどの一般設定と、別の保存先に書き出したファイルは残ります。空の単語帳を1つ作成します。" = "Study time, unfinished reviews and review reminders are also reset. General settings such as speech and files exported elsewhere are kept. A new empty deck is created.";
+"元に戻せません。必要なら先にJSONを書き出してください。バックアップファイルに含まれない学習時間などは復元できません。" = "This cannot be undone. Export JSON first if needed. Study time and anything not included in the backup cannot be restored.";
+"確認" = "Confirmation";
+"削除範囲と復元できないことを確認しました" = "I understand what will be erased and that it cannot be undone";
+"最終確認へ" = "Continue to final confirmation";
+"学習データを消去" = "Erase learning data";
+"学習データを完全に消去しますか？" = "Permanently erase learning data?";
+"消去する" = "Erase";
+"端末にあるカード、単語帳、復習記録を消去します。元に戻すことはできません。" = "Cards, decks and review history on this device will be erased. This cannot be undone.";
+"学習データの件数を確認できませんでした。消去は実行していません。" = "Unable to verify data counts. Nothing was erased.";
+"学習データが変わりました。件数を確認し直してください。消去は実行していません。" = "Learning data has changed. Review the counts again. Nothing was erased.";
+"学習データを消去しました。書き出したファイルは変更していません。" = "Learning data erased. Exported files were not changed.";
+"消去できませんでした。保存済み学習データは保持されています。" = "Unable to erase data. Saved learning data is preserved.";
+"プライバシーと端末内データ" = "Privacy and local data";
+"この版ではカードと復習履歴をアプリのサーバーに送信せず、広告SDKやクラウド同期も使用しません。" = "This version does not send cards or review history to an app server, use an advertising SDK, or offer cloud sync.";
+"バックアップは質問や答えを含む読取可能なファイルです。共有やクラウド保存先を選択すると、そのサービスの設定が適用されます。" = "Backups are readable files containing your questions and answers. If you choose to share or save to cloud storage, that service's settings apply.";
+"復習履歴" = "Review history";

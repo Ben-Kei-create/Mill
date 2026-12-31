@@ -52,6 +52,13 @@ struct DataExportView: View {
                     Button("JSONを書き出す") { prepare(asJSON: true) }
                     NavigationLink("JSONから追加復元") { DataRestoreView() }
                 }
+                Section("プライバシーと端末内データ") {
+                    Text("この版ではカードと復習履歴をアプリのサーバーに送信せず、広告SDKやクラウド同期も使用しません。")
+                    Text("バックアップは質問や答えを含む読取可能なファイルです。共有やクラウド保存先を選択すると、そのサービスの設定が適用されます。")
+                        .font(.caption).foregroundStyle(.secondary)
+                    NavigationLink("学習データを消去") { LearningDataResetView() }
+                        .accessibilityIdentifier("learningReset")
+                }
                 if let status { Section { Text(status).foregroundStyle(.secondary) } }
             }
             .navigationTitle("データ保存")

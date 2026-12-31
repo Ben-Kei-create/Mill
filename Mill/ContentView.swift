@@ -168,6 +168,9 @@ struct ContentView: View {
             Button("閉じる", role: .cancel) {}
         } message: { Text("別の単語帳を選んで通知設定を更新してください。") }
         .alert("サンプルを保存できませんでした", isPresented: $sampleError) { Button("OK", role: .cancel) {} }
+        .onChange(of: decks.map(\.id)) { _, ids in
+            if let selectedDeckID, !ids.contains(selectedDeckID) { self.selectedDeckID = nil }
+        }
         .onChange(of: allTags) { _, tags in
             if let selectedTag, !tags.contains(selectedTag) { self.selectedTag = nil }
         }
