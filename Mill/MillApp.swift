@@ -63,6 +63,15 @@ struct MillApp: App {
                     try context.save()
                 }
             }
+            if temporary && ProcessInfo.processInfo.arguments.contains("--recall-details-fixture") {
+                let context = loaded.mainContext
+                if let deck = try context.fetch(FetchDescriptor<Deck>()).first {
+                    context.insert(Word(question: "Front fixture", answer: "Back fixture",
+                                        deckID: deck.id, sortOrder: 0,
+                                        reading: "Reading fixture", example: "Example fixture"))
+                    try context.save()
+                }
+            }
             if temporary && ProcessInfo.processInfo.arguments.contains("--max-text") {
                 let context = loaded.mainContext
                 if let deck = try context.fetch(FetchDescriptor<Deck>()).first {

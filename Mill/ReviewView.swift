@@ -150,25 +150,32 @@ struct ReviewView: View {
             }.foregroundStyle(.secondary)
             ProgressView(value: Double(session.cardIDs.count - pending.count), total: Double(max(1, session.cardIDs.count)))
             VStack(alignment: .leading, spacing: 16) {
-                Label(LocalizedStringKey(revealedID == id ? "裏面・答え" : "表面・思い出す"), systemImage: revealedID == id ? "checkmark.circle" : "questionmark.circle")
+                // Keep the prompt in the same semantic/visual position after
+                // reveal. Answer, optional details and ratings follow it,
+                // rather than moving an enlarged answer ahead of the prompt.
+                Label("表面・思い出す", systemImage: "questionmark.circle")
                     .foregroundStyle(.secondary).font(.caption.weight(.semibold))
+                Text(reverse ? card.answer : card.question)
+                    .font(revealedID == id ? .subheadline : .title2.weight(.semibold))
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("reviewFront")
                 if revealedID == id {
+                    Divider()
+                    Label("裏面・答え", systemImage: "checkmark.circle")
+                        .foregroundStyle(.secondary).font(.caption.weight(.semibold))
                     Text(reverse ? card.question : card.answer).font(.title2.weight(.semibold)).textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("reviewBack")
-                    Divider()
-                    Text("出題：\(reverse ? card.answer : card.question)").font(.subheadline).foregroundStyle(.secondary)
                     if let reading = card.reading, !reading.isEmpty {
                         LabeledContent("読み・発音", value: reading)
                             .font(.subheadline)
+                            .accessibilityIdentifier("reviewReading")
                     }
                     if let example = card.example, !example.isEmpty {
                         Text("例文：\(example)").foregroundStyle(.secondary)
+                            .accessibilityIdentifier("reviewExample")
                     }
-                } else {
-                    Text(reverse ? card.answer : card.question).font(.title2.weight(.semibold)).textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("reviewFront")
                 }
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))

@@ -251,9 +251,6 @@ struct ContentView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("cardQuestion")
-            if let reading = word.reading {
-                Text(reading).font(.subheadline).foregroundStyle(.secondary)
-            }
             if session.isAnswerVisible {
                 Divider()
                 Text("答え").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -262,8 +259,14 @@ struct ContentView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("cardAnswer")
-                if let example = word.example {
+                // Extra metadata may itself reveal the correct answer.
+                if let reading = word.reading, !reading.isEmpty {
+                    Text(reading).font(.subheadline).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("cardReading")
+                }
+                if let example = word.example, !example.isEmpty {
                     Text(example).font(.body).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("cardExample")
                 }
             }
         }

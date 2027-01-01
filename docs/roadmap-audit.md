@@ -1,6 +1,6 @@
-# Mill 100項目棚卸し（第21巡・2027-01-01）
+# Mill 100項目棚卸し（第22巡・2027-01-01）
 
-参照: 初版ロードマップ（2cda5be）、専用ブランチ 820d3d8 までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
+参照: 初版ロードマップ（2cda5be）、専用ブランチ 97788cb までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
 
 | # | 元の要件 | 状態 | 根拠・残り |
 |---:|---|:---:|---|
@@ -46,7 +46,7 @@
 | 40 | 取込処理の失敗行だけを再試行できるレポートを出す。 | I | Failed save row retry and invalid-row report |
 | 41 | 学習開始前に今日のカード数と所要時間の目安を表示する。 | I | ReviewView estimated time/count |
 | 42 | 上下に分離した現行カードを一枚の表裏カードに整理する。 | I | One two-sided card |
-| 43 | カードを見せる前は答えがVoiceOverに漏れないようにする。 | I | Back view not inserted until reveal; actual VoiceOver pending |
+| 43 | カードを見せる前は答えがVoiceOverに漏れないようにする。 | I | Front-only review and home answer/reading/example hidden before reveal; new forward/reverse fixture UI pending; actual VoiceOver pending |
 | 44 | スワイプによる評価に加えボタンによる同操作を残す。 | I | Swipe and button |
 | 45 | 最後に操作したカードへ戻る一段階Undoを実装する。 | I | One-level Undo, model tests |
 | 46 | 途中保存状態を明示してセッション終了の不安をなくす。 | I | Resume/save state UI |
@@ -70,8 +70,8 @@
 | 64 | キーボードのSpaceと方向キーで学習可能にする。 | I | Keyboard shortcuts |
 | 65 | 選択状態を色だけで示さず文字・形も併用する。 | I | Text/icons and selection check |
 | 66 | 大きな文字でもカード評価ボタンが重ならないようにする。 | I | Stack speech/status controls at accessibility5; same CI actual reveal/rating completion pass; device pending |
-| 67 | VoiceOverの順序を問題→回答→評価に固定する。 | P | Front/back distinct; actual VoiceOver focus order unchecked |
-| 68 | 英語・日本語のUI文字列をローカライズファイルへ移す。 | P | 336 matched Japanese/English keys, format parity CI; explicit localized first-run sample/default deck, duplicate message, review and restore counts; new real English journey pending; full UI/plural audit remains |
+| 67 | VoiceOverの順序を問題→回答→評価に固定する。 | P | Persistent prompt before answer, optional detail and rating; new forward/reverse real UI assertions pending; actual VoiceOver focus order unchecked |
+| 68 | 英語・日本語のUI文字列をローカライズファイルへ移す。 | P | 336 matched Japanese/English keys, format parity CI; explicit localized first-run sample/default deck, duplicate message, review and restore counts; 97788cb CI53122743475 job164501483802 real English sample/duplicate/cancel/old Tokyo retained 40.153s; bundle and 336-key parity passed; full UI/plural audit remains |
 | 69 | 復習通知は自分が選んだ時刻だけに設定する。 | I | User-selected daily reminder |
 | 70 | 通知から該当デッキの今日の復習へ直接移動する。 | P | Scoped navigation implemented, physical notification tap pending |
 | 71 | CSVエクスポートでカードとデッキ情報を保存する。 | I | CSV export |

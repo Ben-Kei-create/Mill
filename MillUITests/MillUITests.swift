@@ -341,6 +341,74 @@ final class MillUITests: XCTestCase {
         app.buttons["閉じる"].tap()
         XCTAssertTrue(app.buttons["addFirstCard"].waitForExistence(timeout: 5))
     }
+    func testRecallShowsPromptBeforeAnswerAndHidesAllMetadataUntilRevealInBothDirections() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--recall-details-fixture",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        continueAfterFailure = false
+
+        let homeFront = app.staticTexts["cardQuestion"]
+        XCTAssertTrue(homeFront.waitForExistence(timeout: 10))
+        XCTAssertEqual(homeFront.label, "Front fixture")
+        XCTAssertFalse(app.staticTexts["cardAnswer"].exists)
+        XCTAssertFalse(app.staticTexts["cardReading"].exists)
+        XCTAssertFalse(app.staticTexts["cardExample"].exists)
+        app.buttons["revealAnswer"].tap()
+        XCTAssertTrue(app.staticTexts["cardAnswer"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["cardAnswer"].label, "Back fixture")
+        XCTAssertEqual(app.staticTexts["cardReading"].label, "Reading fixture")
+        XCTAssertEqual(app.staticTexts["cardExample"].label, "Example fixture")
+        app.buttons["nextCard"].tap()
+        XCTAssertFalse(app.staticTexts["cardReading"].exists)
+        XCTAssertFalse(app.staticTexts["cardExample"].exists)
+
+        app.buttons["reviewHome"].tap()
+        let start = app.buttons["startReview"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        let scroll = app.scrollViews["reviewScroll"]
+        for (index, expected) in [("Front fixture", "Back fixture"), ("Back fixture", "Front fixture")].enumerated() {
+            if index == 1 {
+                let reverse = app.buttons["Answer → Question"]
+                for _ in 0..<5 where !reverse.isHittable { scroll.swipeDown() }
+                XCTAssertTrue(reverse.isHittable && reverse.isEnabled)
+                reverse.tap()
+            }
+            for _ in 0..<5 where !start.isHittable { scroll.swipeUp() }
+            XCTAssertTrue(start.isHittable && start.isEnabled)
+            start.tap()
+            let front = app.staticTexts["reviewFront"]
+            let back = app.staticTexts["reviewBack"]
+            let reading = app.descendants(matching: .any)["reviewReading"].firstMatch
+            let example = app.staticTexts["reviewExample"]
+            let rate = app.buttons["reviewRate_correct"]
+            XCTAssertTrue(front.waitForExistence(timeout: 5))
+            XCTAssertEqual(front.label, expected.0)
+            XCTAssertFalse(back.exists)
+            XCTAssertFalse(reading.exists)
+            XCTAssertFalse(app.staticTexts["Reading fixture"].exists)
+            XCTAssertFalse(example.exists)
+            XCTAssertFalse(rate.exists)
+            app.buttons["reviewReveal"].tap()
+            XCTAssertTrue(back.waitForExistence(timeout: 5))
+            XCTAssertEqual(front.label, expected.0)
+            XCTAssertEqual(back.label, expected.1)
+            XCTAssertLessThan(front.frame.minY, back.frame.minY, "Prompt must precede the revealed answer")
+            XCTAssertTrue(example.waitForExistence(timeout: 5))
+            XCTAssertTrue(reading.exists || app.staticTexts["Reading fixture"].exists)
+            XCTAssertEqual(example.label, "Example: Example fixture")
+            let evidence = XCTAttachment(screenshot: app.screenshot())
+            evidence.name = index == 0 ? "forward-prompt-before-answer" : "reverse-prompt-before-answer"
+            evidence.lifetime = .keepAlways
+            self.add(evidence)
+            for _ in 0..<6 where !rate.isHittable { scroll.swipeUp() }
+            XCTAssertTrue(rate.isHittable && rate.isEnabled)
+            rate.tap()
+            XCTAssertTrue(app.staticTexts["Session complete"].waitForExistence(timeout: 10))
+            if index == 0 { app.buttons["Back to review settings"].tap() }
+        }
+    }
+
     func testReviewRequiresRevealThenRecordsRating() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
@@ -368,6 +436,8 @@ final class MillUITests: XCTestCase {
         app.buttons["reviewReveal"].tap()
         XCTAssertEqual(speak.label, "答えを読み上げる")
         XCTAssertTrue(correct.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !correct.isHittable { app.scrollViews["reviewScroll"].swipeUp() }
+        XCTAssertTrue(correct.isHittable)
         correct.tap()
         XCTAssertTrue(app.staticTexts["セッション完了"].waitForExistence(timeout: 5))
         let undo = app.buttons["undoReview"]
@@ -376,8 +446,12 @@ final class MillUITests: XCTestCase {
         XCTAssertTrue(app.buttons["reviewReveal"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["reviewBack"].exists)
         XCTAssertFalse(undo.exists)
+        for _ in 0..<6 where !app.buttons["reviewReveal"].isHittable { app.scrollViews["reviewScroll"].swipeDown() }
+        XCTAssertTrue(app.buttons["reviewReveal"].isHittable)
         app.buttons["reviewReveal"].tap()
         XCTAssertTrue(correct.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !correct.isHittable { app.scrollViews["reviewScroll"].swipeUp() }
+        XCTAssertTrue(correct.isHittable)
         correct.tap()
         XCTAssertTrue(app.staticTexts["セッション完了"].waitForExistence(timeout: 5))
         app.buttons["復習の設定に戻る"].tap()
