@@ -144,6 +144,7 @@ struct ReviewView: View {
         return VStack(alignment: .leading, spacing: 18) {
             adaptive {
                 Text("残り \(pending.count) / \(session.cardIDs.count)").font(.subheadline.monospacedDigit())
+                    .accessibilityIdentifier("reviewRemaining")
                 if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                 Text(LocalizedStringKey(state == .new ? "未学習" : state == .learning ? "復習中" : "定着済み")).font(.caption.weight(.semibold))
             }.foregroundStyle(.secondary)

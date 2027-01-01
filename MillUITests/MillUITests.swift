@@ -1,6 +1,62 @@
 import XCTest
 
 final class MillUITests: XCTestCase {
+    func testFirstRunAuthorsThreeCardsAndCompletesRealReview() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        continueAfterFailure = false
+        let add = app.buttons["addFirstCard"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let question = app.descendants(matching: .any)["newQuestion"].firstMatch
+        let answer = app.descendants(matching: .any)["newAnswer"].firstMatch
+        let count = app.staticTexts["firstRunCardCount"]
+        let review = app.descendants(matching: .any)["firstRunReview"].firstMatch
+        let cards = ["Moon": "Satellite", "Sun": "Star", "Earth": "Planet"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        XCTAssertFalse(review.exists)
+        for (index, front) in ["Moon", "Sun", "Earth"].enumerated() {
+            question.tap()
+            question.typeText(front)
+            answer.tap()
+            answer.typeText(cards[front]!)
+            app.buttons["saveCard"].tap()
+            XCTAssertTrue(count.waitForExistence(timeout: 5))
+            let updated = NSPredicate(format: "label == %@", "\(index + 1) / 3 cards created")
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: updated, object: count)], timeout: 8), .completed)
+        }
+        for _ in 0..<5 where !review.isHittable { app.swipeUp() }
+        XCTAssertTrue(review.isHittable && review.isEnabled)
+        review.tap()
+        let start = app.buttons["startReview"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        var seen = Set<String>()
+        for remaining in [3, 2, 1] {
+            let front = app.staticTexts["reviewFront"]
+            XCTAssertTrue(front.waitForExistence(timeout: 10))
+            XCTAssertEqual(app.staticTexts["reviewRemaining"].label, "Remaining \(remaining) / 3")
+            XCTAssertTrue(seen.insert(front.label).inserted)
+            let expectedAnswer = try XCTUnwrap(cards[front.label])
+            XCTAssertFalse(app.staticTexts["reviewBack"].exists)
+            app.buttons["reviewReveal"].tap()
+            let back = app.staticTexts["reviewBack"]
+            XCTAssertTrue(back.waitForExistence(timeout: 5))
+            XCTAssertEqual(back.label, expectedAnswer)
+            let rate = app.buttons["reviewRate_correct"]
+            for _ in 0..<5 where !rate.isHittable { app.swipeUp() }
+            XCTAssertTrue(rate.isHittable)
+            rate.tap()
+        }
+        XCTAssertEqual(seen, Set(cards.keys))
+        XCTAssertTrue(app.staticTexts["Session complete"].waitForExistence(timeout: 10))
+        // The ordinary review setup reflects actual ratings rather than a
+        // wizard completion flag. All three are now scheduled for later.
+        app.buttons["Back to review settings"].tap()
+        XCTAssertFalse(start.isEnabled)
+    }
+
     // Exercise accessibility5 in a fresh, in-memory DEBUG store. This
     // checks reachability, not an actual VoiceOver focus-order test.
     func testMaximumTextLongCardAndReviewActionsRemainReachable() {

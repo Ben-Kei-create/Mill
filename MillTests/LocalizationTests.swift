@@ -10,6 +10,8 @@ final class LocalizationTests: XCTestCase {
         let ja = try XCTUnwrap(Bundle(url: jaURL))
         for (key, translation) in [
             ("単語を追加", "Add a card"),
+            ("作ったカードで復習する", "Review my cards"),
+            ("自作カード %lld / 3枚", "%lld / 3 cards created"),
             ("今日の復習", "Today's review"),
             ("思い出せた", "Remembered"),
             ("JSONから復元", "Restore from JSON"),

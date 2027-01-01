@@ -1,6 +1,6 @@
-# Mill 100項目棚卸し（第18巡・2027-01-01）
+# Mill 100項目棚卸し（第19巡・2027-01-01）
 
-参照: 初版ロードマップ（2cda5be）、専用ブランチ 5c40a1e までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
+参照: 初版ロードマップ（2cda5be）、専用ブランチ 39d6925 までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
 
 | # | 元の要件 | 状態 | 根拠・残り |
 |---:|---|:---:|---|
@@ -51,7 +51,7 @@
 | 45 | 最後に操作したカードへ戻る一段階Undoを実装する。 | I | One-level Undo, model tests |
 | 46 | 途中保存状態を明示してセッション終了の不安をなくす。 | I | Resume/save state UI |
 | 47 | カード0件時にサンプル作成とCSV取込を並べる。 | I | Sample or CSV empty-state |
-| 48 | 問題文長に応じてDynamic Typeとスクロールを使い分ける。 | P | Single scroll viewport and fixed-height-independent card at accessibility sizes; max-text simulator UI added, CI/device pending |
+| 48 | 問題文長に応じてDynamic Typeとスクロールを使い分ける。 | I | Single scroll viewport and natural card height at accessibility5; 39d6925 CI53086099394 actual 57.086s long-card reveal/next/review pass; device pending |
 | 49 | 学習中に広告が評価ボタン位置を押し上げないようにする。 | I | No ads in gameplay; SDK not integrated |
 | 50 | Reduce Motion有効時は3D反転をフェードに置き換える。 | I | Motion setting disables transition; no 3D flip |
 | 51 | 今日の完了数・新規数・復習残数をダッシュボードに出す。 | I | ProgressDashboard counts |
@@ -69,7 +69,7 @@
 | 63 | 発音・例文を必要なカードだけ追加できるようにする。 | I | Reading/example fields |
 | 64 | キーボードのSpaceと方向キーで学習可能にする。 | I | Keyboard shortcuts |
 | 65 | 選択状態を色だけで示さず文字・形も併用する。 | I | Text/icons and selection check |
-| 66 | 大きな文字でもカード評価ボタンが重ならないようにする。 | P | Stack speech/status controls at accessibility sizes; max-text long-card rating UI added, CI/device pending |
+| 66 | 大きな文字でもカード評価ボタンが重ならないようにする。 | I | Stack speech/status controls at accessibility5; same CI actual reveal/rating completion pass; device pending |
 | 67 | VoiceOverの順序を問題→回答→評価に固定する。 | P | Front/back distinct; actual VoiceOver focus order unchecked |
 | 68 | 英語・日本語のUI文字列をローカライズファイルへ移す。 | P | Japanese/English 328 keys; exhaustive UI/plural audit pending |
 | 69 | 復習通知は自分が選んだ時刻だけに設定する。 | I | User-selected daily reminder |
@@ -92,12 +92,12 @@
 | 86 | カード編集中のバックグラウンド遷移で入力保持を確認する。 | P | In-memory draft and background/close cancellation UI passed at 5c40a1e CI; process termination not persisted |
 | 87 | 端末時刻変更を含む日次スケジューラのテストを追加する。 | I | Fixed calendar/DST/timezone test; physical clock pending |
 | 88 | 広告が失敗した際の空白レイアウトをUIテストで確認する。 | D | No ad SDK; ad-failure layout not applicable until approved |
-| 89 | VoiceOverと最大文字サイズの実機テスト手順を用意する。 | P | Manual test steps plus accessibility5 long-card home/review simulator journey added; actual VoiceOver/physical device pending |
+| 89 | VoiceOverと最大文字サイズの実機テスト手順を用意する。 | P | Manual steps + accessibility5 home/review simulator pass CI53086099394 57.086s; actual VoiceOver/physical device pending |
 | 90 | CIでビルド・ユニットテストを通し、公開前の必須チェックにする。 | I | CI core, iOS UI and release; required branch protection not verified |
 | 91 | 記憶の定着を短時間で支援する対象ユーザーを一つに絞る。 | D | Product positioning decision |
 | 92 | 競合単語帳と比較してMill独自のカード体験を言語化する。 | P | Proposed no-account local two-way spaced review; competitive validation remains |
 | 93 | サンプルデッキに著作権上利用可能な自作問題を用意する。 | I | Original sample cards |
-| 94 | オンボーディングを自作カード3枚の学習完了まで短縮する。 | P | Empty state sample; exact first-run completion funnel not tested |
+| 94 | オンボーディングを自作カード3枚の学習完了まで短縮する。 | P | Fresh empty state 3-card optional target, successful authored-card count, direct review route, exact 3-card UI journey added; CI pending |
 | 95 | 広告はセッション終了画面を第一候補とし学習を邪魔しない配置にする。 | D | Ads policy design only, no SDK |
 | 96 | 無料と有料の違いを明示し復習の基礎機能は阻害しない。 | D | No monetization decision |
 | 97 | 購入復元や広告非表示を採用する場合、Sandboxで確認する。 | D | No purchase restore sandbox |
@@ -105,4 +105,4 @@
 | 99 | 小規模テストで翌日再訪率とカード作成離脱を測定する。 | D | User research/opt-in metrics not collected |
 | 100 | 指標が改善しない場合は単独開発を停止し共通復習モジュールへ統合する。 | D | Product decision after evidence; no automatic shutdown |
 
-集計: I 72 / P 19 / D 9
+集計: I 74 / P 17 / D 9

@@ -30,6 +30,18 @@ struct SettingsView: View {
     @State private var errorMessage: String?
     @State private var baseline = EditorSnapshot()
     @State private var discardIntent: DiscardIntent?
+    @State private var firstRun: Bool
+    @State private var authoredIDs: Set<UUID> = []
+
+    init(firstRun: Bool = false) {
+        _firstRun = State(initialValue: firstRun)
+    }
+
+    // Only successfully saved new cards from this editor visit qualify.
+    // Imports, samples, edits, and cards moved to trash do not count.
+    private var authoredActiveIDs: Set<UUID> {
+        Set(words.filter { $0.deletedAt == nil }.compactMap(\.stableID)).intersection(authoredIDs)
+    }
 
     private struct EditorSnapshot: Equatable {
         var question = "", answer = "", reading = "", example = "", tags = ""
@@ -101,6 +113,20 @@ struct SettingsView: View {
                         .disabled(!draft.isValid || selectedDeckID == nil)
                         .accessibilityIdentifier("saveCard")
                     if editingID != nil || hasUnsavedChanges { Button("編集を取り消す") { requestDiscard(.clear) } }
+                    if firstRun {
+                        Text("自作カード \(min(authoredActiveIDs.count, 3)) / 3枚")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("firstRunCardCount")
+                        if !authoredActiveIDs.isEmpty {
+                            NavigationLink {
+                                ReviewView(candidateIDs: authoredActiveIDs)
+                            } label: {
+                                Label("作ったカードで復習する", systemImage: "arrow.right.circle")
+                            }
+                            .disabled(hasUnsavedChanges)
+                            .accessibilityIdentifier("firstRunReview")
+                        }
+                    }
                     if hasUnsavedChanges { Text("未保存の変更があります").font(.caption).foregroundStyle(.secondary) }
                 }
                 Section("登録済み（\(filtered.count)件）") {
@@ -249,6 +275,7 @@ struct SettingsView: View {
         let reading = DraftRules.optionalText(newReading)
         let example = DraftRules.optionalText(newExample)
         let tags = DraftRules.optionalText(DraftRules.normalizedTags(newTags).joined(separator: ", "))
+        var createdID: UUID?
         if let word {
             if word.deckID != selectedDeckID {
                 word.sortOrder = CardStore.nextOrder(in: words, deckID: selectedDeckID)
@@ -262,14 +289,17 @@ struct SettingsView: View {
             word.deckID = selectedDeckID
             word.updatedAt = Date()
         } else {
-            modelContext.insert(Word(
+            let created = Word(
                 question: draft.question, answer: draft.answer,
                 deckID: selectedDeckID, sortOrder: CardStore.nextOrder(in: words, deckID: selectedDeckID),
                 reading: reading, example: example, tags: tags, importance: importance
-            ))
+            )
+            createdID = created.stableID
+            modelContext.insert(created)
         }
         do {
             try modelContext.save()
+            if firstRun, let createdID { authoredIDs.insert(createdID) }
             clearDraft()
         } catch {
             modelContext.rollback()

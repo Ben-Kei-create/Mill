@@ -90,7 +90,11 @@ struct ContentView: View {
                 ContentUnavailableView {
                     Label("対象のカードがありません", systemImage: "rectangle.on.rectangle")
                 } description: {
-                    Text("フィルタを解除するか、質問と答えを登録して学習を始めましょう。")
+                    if words.isEmpty {
+                        Text("まず覚えたいことを3枚のカードにして、最初の復習を始めてみましょう。1枚からでも始められます。")
+                    } else {
+                        Text("フィルタを解除するか、質問と答えを登録して学習を始めましょう。")
+                    }
                 } actions: {
                     Button("単語を追加") { isShowingSettings = true }
                         .buttonStyle(.borderedProminent)
@@ -163,7 +167,7 @@ struct ContentView: View {
             .sheet(isPresented: $showReminderReview, onDismiss: { reminderRoute = nil; consumeReminder() }) {
                 reminderReview
             }
-                .sheet(isPresented: $isShowingSettings, onDismiss: consumeReminder) { SettingsView() }
+                .sheet(isPresented: $isShowingSettings, onDismiss: consumeReminder) { SettingsView(firstRun: words.isEmpty) }
             .sheet(isPresented: $showCSV, onDismiss: consumeReminder) {
                 if let deck = decks.first { CSVImportView(deckID: deck.id, deckName: deck.name) }
             }

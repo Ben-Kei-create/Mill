@@ -336,3 +336,7 @@
 "編集を続ける" = "Keep editing";
 "保存していない入力は失われます。" = "Unsaved input will be lost.";
 "先に編集中のカードを保存または取り消してください。" = "Save or discard your current card changes first.";
+
+"まず覚えたいことを3枚のカードにして、最初の復習を始めてみましょう。1枚からでも始められます。" = "Make three cards about something you want to remember, then try your first review. You can start with just one.";
+"自作カード %lld / 3枚" = "%lld / 3 cards created";
+"作ったカードで復習する" = "Review my cards";
