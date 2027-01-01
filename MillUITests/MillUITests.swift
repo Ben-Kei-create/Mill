@@ -10,21 +10,38 @@ final class MillUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
         let question = app.descendants(matching: .any)["newQuestion"].firstMatch
-        let answer = app.descendants(matching: .any)["newAnswer"].firstMatch
         let count = app.staticTexts["firstRunCardCount"]
         let review = app.descendants(matching: .any)["firstRunReview"].firstMatch
         let cards = ["Moon": "Satellite", "Sun": "Star", "Earth": "Planet"]
         XCTAssertTrue(question.waitForExistence(timeout: 5))
         XCTAssertFalse(review.exists)
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
         for (index, front) in ["Moon", "Sun", "Earth"].enumerated() {
+            // SwiftUI Form lazily removes offscreen rows from the AX tree.
+            // Resolve fresh after each save and use the user's scroll gesture
+            // if the keyboard dismissal/layout has left the field offscreen.
+            let question = app.descendants(matching: .any)["newQuestion"].firstMatch
+            for _ in 0..<5 where !question.exists || !question.isHittable { app.swipeDown() }
+            if !question.exists || !question.isHittable { capture("first-run-question-unreachable-\(index)") }
+            XCTAssertTrue(question.exists && question.isHittable)
+            XCTAssertTrue((question.value as? String ?? "").isEmpty || question.value as? String == "Question")
             question.tap()
             question.typeText(front)
+            let answer = app.descendants(matching: .any)["newAnswer"].firstMatch
+            XCTAssertTrue(answer.waitForExistence(timeout: 5))
             answer.tap()
-            answer.typeText(cards[front]!)
+            answer.typeText(try XCTUnwrap(cards[front]))
             app.buttons["saveCard"].tap()
+            for _ in 0..<5 where !count.exists || !count.isHittable { app.swipeDown() }
             XCTAssertTrue(count.waitForExistence(timeout: 5))
             let updated = NSPredicate(format: "label == %@", "\(index + 1) / 3 cards created")
             XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: updated, object: count)], timeout: 8), .completed)
+            capture("first-run-card-\(index+1)-saved")
         }
         for _ in 0..<5 where !review.isHittable { app.swipeUp() }
         XCTAssertTrue(review.isHittable && review.isEnabled)
@@ -51,6 +68,7 @@ final class MillUITests: XCTestCase {
         }
         XCTAssertEqual(seen, Set(cards.keys))
         XCTAssertTrue(app.staticTexts["Session complete"].waitForExistence(timeout: 10))
+        capture("first-run-review-complete")
         // The ordinary review setup reflects actual ratings rather than a
         // wizard completion flag. All three are now scheduled for later.
         app.buttons["Back to review settings"].tap()

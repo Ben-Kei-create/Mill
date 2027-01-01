@@ -1,6 +1,6 @@
-# Mill 100項目棚卸し（第19巡・2027-01-01）
+# Mill 100項目棚卸し（第20巡・2027-01-01）
 
-参照: 初版ロードマップ（2cda5be）、専用ブランチ 39d6925 までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
+参照: 初版ロードマップ（2cda5be）、専用ブランチ b54d6a1 までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
 
 | # | 元の要件 | 状態 | 根拠・残り |
 |---:|---|:---:|---|
@@ -97,7 +97,7 @@
 | 91 | 記憶の定着を短時間で支援する対象ユーザーを一つに絞る。 | D | Product positioning decision |
 | 92 | 競合単語帳と比較してMill独自のカード体験を言語化する。 | P | Proposed no-account local two-way spaced review; competitive validation remains |
 | 93 | サンプルデッキに著作権上利用可能な自作問題を用意する。 | I | Original sample cards |
-| 94 | オンボーディングを自作カード3枚の学習完了まで短縮する。 | P | Fresh empty state 3-card optional target, successful authored-card count, direct review route, exact 3-card UI journey added; CI pending |
+| 94 | オンボーディングを自作カード3枚の学習完了まで短縮する。 | P | Fresh empty state 3-card optional target, successful authored-card count, direct review route, 19th CI53098038936: first real save counted 1/3, second field inaccessible after scroll/keyboard; first-run editor returns to input after save, 3-card actual review assertions retained; new CI pending |
 | 95 | 広告はセッション終了画面を第一候補とし学習を邪魔しない配置にする。 | D | Ads policy design only, no SDK |
 | 96 | 無料と有料の違いを明示し復習の基礎機能は阻害しない。 | D | No monetization decision |
 | 97 | 購入復元や広告非表示を採用する場合、Sandboxで確認する。 | D | No purchase restore sandbox |

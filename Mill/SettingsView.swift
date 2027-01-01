@@ -32,6 +32,8 @@ struct SettingsView: View {
     @State private var discardIntent: DiscardIntent?
     @State private var firstRun: Bool
     @State private var authoredIDs: Set<UUID> = []
+    private enum InputField: Hashable { case question, answer }
+    @FocusState private var focusedField: InputField?
 
     init(firstRun: Bool = false) {
         _firstRun = State(initialValue: firstRun)
@@ -74,6 +76,7 @@ struct SettingsView: View {
         let filtered = filteredCards
         let visible = Array(filtered.prefix(visibleLimit))
         NavigationStack {
+            ScrollViewReader { scroll in
             Form {
                 Section("単語帳") {
                     Picker("登録先", selection: $selectedDeckID) {
@@ -93,9 +96,17 @@ struct SettingsView: View {
                     }
                 }
                 Section(LocalizedStringKey(editingID == nil ? "新しいカード" : "カードを編集")) {
+                    if firstRun {
+                        Text("自作カード \(min(authoredActiveIDs.count, 3)) / 3枚")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("firstRunCardCount")
+                    }
                     TextField("質問", text: $newQuestion, axis: .vertical)
+                        .focused($focusedField, equals: .question)
                         .accessibilityIdentifier("newQuestion")
+                        .id("cardEditorQuestion")
                     TextField("答え", text: $newAnswer, axis: .vertical)
+                        .focused($focusedField, equals: .answer)
                         .accessibilityIdentifier("newAnswer")
                     Text("質問 \(newQuestion.count) / 答え \(newAnswer.count)文字（各最大2,000）")
                         .font(.caption).foregroundStyle(draft.exceedsLimit ? Color.orange : Color.secondary)
@@ -114,9 +125,6 @@ struct SettingsView: View {
                         .accessibilityIdentifier("saveCard")
                     if editingID != nil || hasUnsavedChanges { Button("編集を取り消す") { requestDiscard(.clear) } }
                     if firstRun {
-                        Text("自作カード \(min(authoredActiveIDs.count, 3)) / 3枚")
-                            .font(.caption).foregroundStyle(.secondary)
-                            .accessibilityIdentifier("firstRunCardCount")
                         if !authoredActiveIDs.isEmpty {
                             NavigationLink {
                                 ReviewView(candidateIDs: authoredActiveIDs)
@@ -181,6 +189,14 @@ struct SettingsView: View {
                 Section {
                     Button("ゴミ箱（\(words.filter { $0.deletedAt != nil }.count)件）") { showTrash = true }
                 }
+            }
+            .onChange(of: authoredIDs) { _, _ in
+                // After a successful new-card save, the form may have been
+                // scrolled under the keyboard to reach Register. Return to
+                // the actual input, rather than leaving a blank field offscreen.
+                focusedField = nil
+                scroll.scrollTo("cardEditorQuestion", anchor: .center)
+            }
             }
             .navigationTitle("単語管理")
             .toolbar {
@@ -299,8 +315,11 @@ struct SettingsView: View {
         }
         do {
             try modelContext.save()
-            if firstRun, let createdID { authoredIDs.insert(createdID) }
             clearDraft()
+            if firstRun, let createdID {
+                focusedField = nil
+                authoredIDs.insert(createdID)
+            }
         } catch {
             modelContext.rollback()
             errorMessage = String(localized: "入力は保持しました。端末の空き容量などを確認して再度お試しください。")
