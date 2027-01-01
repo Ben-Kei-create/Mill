@@ -23,7 +23,7 @@
 | 17 | 重要度とタグを付け、複数デッキ横断フィルタを実装する。 | I | Word tags and importance; filter across selected decks |
 | 18 | 削除を取り消せる一時トラッシュを実装する。 | I | TrashView soft delete and restore |
 | 19 | 保存失敗のエラーをユーザーに表示し入力を失わせない。 | I | SettingsView error and rollback |
-| 20 | スキーマバージョンと旧版移行テストを追加する。 | P | Additive fields/fixture; no original on-disk schema upgrade yet |
+| 20 | スキーマバージョンと旧版移行テストを追加する。 | P | Original three-field disk fixture and stable-ID reopen assertions added in LegacyDiskMigrationTests; CI pending; explicit production version plan deferred |
 | 21 | ReviewLogにカードID・回答日時・正誤を記録する。 | I | ReviewLog stable card and direction |
 | 22 | 未学習・復習中・定着済みの状態をID単位で管理する。 | I | ReviewEngine states |
 | 23 | 正解／不正解／難しいの自己評価ボタンを追加する。 | I | ReviewView rating buttons |
