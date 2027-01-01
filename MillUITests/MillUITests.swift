@@ -1,6 +1,63 @@
 import XCTest
 
 final class MillUITests: XCTestCase {
+    // Exercise accessibility5 in a fresh, in-memory DEBUG store. This
+    // checks reachability, not an actual VoiceOver focus-order test.
+    func testMaximumTextLongCardAndReviewActionsRemainReachable() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--max-text", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        continueAfterFailure = false
+
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        func tapReachable(_ item: XCUIElement, in scroll: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+            XCTAssertTrue(scroll.waitForExistence(timeout: 10), file: file, line: line)
+            // Move towards the actual target, including after long content
+            // expands when the answer is revealed.
+            for _ in 0..<24 {
+                if item.exists && item.isHittable { break }
+                let towardBottom = item.exists ? item.frame.midY > scroll.frame.midY : true
+                if towardBottom { scroll.swipeUp() } else { scroll.swipeDown() }
+            }
+            if !item.exists || !item.isHittable { capture("unreachable-max-text-control") }
+            XCTAssertTrue(item.exists && item.isHittable && item.isEnabled, item.debugDescription, file: file, line: line)
+            item.tap()
+        }
+
+        let home = app.scrollViews["accessibleHomeScroll"]
+        XCTAssertTrue(home.waitForExistence(timeout: 20))
+        let front = app.staticTexts["cardQuestion"]
+        XCTAssertTrue(front.waitForExistence(timeout: 10))
+        XCTAssertTrue(front.label.hasPrefix("Long question:"))
+        XCTAssertFalse(app.staticTexts["cardAnswer"].exists)
+        tapReachable(app.buttons["revealAnswer"], in: home)
+        XCTAssertTrue(app.staticTexts["cardAnswer"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["cardAnswer"].label.hasPrefix("Long answer:"))
+        capture("max-text-home-reveal")
+        tapReachable(app.buttons["nextCard"], in: home)
+        XCTAssertFalse(app.staticTexts["cardAnswer"].exists)
+        tapReachable(app.buttons["reviewHome"], in: home)
+
+        let review = app.scrollViews["reviewScroll"]
+        tapReachable(app.buttons["startReview"], in: review)
+        XCTAssertTrue(app.staticTexts["reviewFront"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["reviewFront"].label.hasPrefix("Long question:"))
+        XCTAssertFalse(app.staticTexts["reviewBack"].exists)
+        XCTAssertFalse(app.buttons["reviewRate_correct"].exists)
+        tapReachable(app.buttons["reviewReveal"], in: review)
+        XCTAssertTrue(app.staticTexts["reviewBack"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["reviewBack"].label.hasPrefix("Long answer:"))
+        capture("max-text-review-reveal")
+        tapReachable(app.buttons["reviewRate_correct"], in: review)
+        XCTAssertTrue(app.buttons["undoReview"].waitForExistence(timeout: 10))
+        capture("max-text-review-completed")
+    }
+
     func testUnsavedCardSurvivesBackgroundAndCloseCancellation() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

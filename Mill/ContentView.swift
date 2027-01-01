@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var selectedTag: String?
     @State private var importantOnly = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var context
     @EnvironmentObject private var reminderDelegate: ReviewReminderDelegate
     @State private var showReminderSettings = false
@@ -48,18 +49,11 @@ struct ContentView: View {
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("studyDeckPicker")
-            HStack {
-                if !allTags.isEmpty {
-                    Picker("タグ", selection: $selectedTag) {
-                        Text("すべてのタグ").tag(String?.none)
-                        ForEach(allTags, id: \.self) { tag in Text(tag).tag(Optional(tag)) }
-                    }
-                    .pickerStyle(.menu)
-                }
-                Toggle("重要のみ", isOn: $importantOnly)
-                    .toggleStyle(.switch)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) { filters }
+            } else {
+                HStack { filters }
             }
-            .font(.subheadline)
             NavigationLink {
                 ReviewView(candidateIDs: Set(studyWords.compactMap(\.stableID)))
             } label: {
@@ -110,10 +104,36 @@ struct ContentView: View {
         }
     }
 
+    @ViewBuilder
+    private var filters: some View {
+        if !allTags.isEmpty {
+            Picker("タグ", selection: $selectedTag) {
+                Text("すべてのタグ").tag(String?.none)
+                ForEach(allTags, id: \.self) { tag in Text(tag).tag(Optional(tag)) }
+            }
+            .pickerStyle(.menu)
+            .font(.subheadline)
+        }
+        Toggle("重要のみ", isOn: $importantOnly)
+            .toggleStyle(.switch)
+            .font(.subheadline)
+    }
+
+    // At accessibility sizes use one vertical viewport. The card itself is
+    // not a nested scroll view, so long content and the actions stay reachable.
+    @ViewBuilder
+    private var homeLayout: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            ScrollView {
+                homeContent.padding().frame(maxWidth: 640).frame(maxWidth: .infinity)
+            }.accessibilityIdentifier("accessibleHomeScroll")
+        } else {
+            homeContent.padding().frame(maxWidth: 640)
+        }
+    }
+
     private var navigationHome: some View {
-        homeContent
-        .padding()
-        .frame(maxWidth: 640)
+        homeLayout
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("Mill")
@@ -204,36 +224,46 @@ struct ContentView: View {
     }
 
     private func studyCard(_ word: Word) -> some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                Text("問題")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(word.question)
-                    .font(.title.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier("cardQuestion")
-                if let reading = word.reading {
-                    Text(reading).font(.subheadline).foregroundStyle(.secondary)
-                }
-                if session.isAnswerVisible {
-                    Divider()
-                    Text("答え").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    Text(word.answer)
-                        .font(.title2)
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("cardAnswer")
-                    if let example = word.example {
-                        Text(example).font(.body).foregroundStyle(.secondary)
-                    }
-                }
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                studyCardContent(word)
+            } else {
+                ScrollView { studyCardContent(word) }
+                    .frame(maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity)
-            .padding(28)
         }
-        .frame(maxHeight: .infinity)
         .background(.background, in: RoundedRectangle(cornerRadius: 24))
         .shadow(color: .primary.opacity(0.07), radius: 12, y: 4)
+    }
+
+    private func studyCardContent(_ word: Word) -> some View {
+        VStack(spacing: 24) {
+            Text("問題")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Text(word.question)
+                .font(.title.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("cardQuestion")
+            if let reading = word.reading {
+                Text(reading).font(.subheadline).foregroundStyle(.secondary)
+            }
+            if session.isAnswerVisible {
+                Divider()
+                Text("答え").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(word.answer)
+                    .font(.title2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("cardAnswer")
+                if let example = word.example {
+                    Text(example).font(.body).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(dynamicTypeSize.isAccessibilitySize ? 16 : 28)
     }
 
     private func animate(_ updates: () -> Void) {

@@ -1,6 +1,6 @@
-# Mill 100項目棚卸し（第16巡・2027-01-01）
+# Mill 100項目棚卸し（第18巡・2027-01-01）
 
-参照: 初版ロードマップ（2cda5be）、専用ブランチ 88c808f までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
+参照: 初版ロードマップ（2cda5be）、専用ブランチ 5c40a1e までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
 
 | # | 元の要件 | 状態 | 根拠・残り |
 |---:|---|:---:|---|
@@ -23,7 +23,7 @@
 | 17 | 重要度とタグを付け、複数デッキ横断フィルタを実装する。 | I | Word tags and importance; filter across selected decks |
 | 18 | 削除を取り消せる一時トラッシュを実装する。 | I | TrashView soft delete and restore |
 | 19 | 保存失敗のエラーをユーザーに表示し入力を失わせない。 | I | SettingsView error and rollback |
-| 20 | スキーマバージョンと旧版移行テストを追加する。 | P | Original three-field disk fixture and stable-ID reopen assertions added in LegacyDiskMigrationTests; CI pending; explicit production version plan deferred |
+| 20 | スキーマバージョンと旧版移行テストを追加する。 | P | Original three-field disk fixture and stable-ID reopen passed at 5c40a1e CI 53073362367 (5.750s); explicit production version plan deferred |
 | 21 | ReviewLogにカードID・回答日時・正誤を記録する。 | I | ReviewLog stable card and direction |
 | 22 | 未学習・復習中・定着済みの状態をID単位で管理する。 | I | ReviewEngine states |
 | 23 | 正解／不正解／難しいの自己評価ボタンを追加する。 | I | ReviewView rating buttons |
@@ -51,7 +51,7 @@
 | 45 | 最後に操作したカードへ戻る一段階Undoを実装する。 | I | One-level Undo, model tests |
 | 46 | 途中保存状態を明示してセッション終了の不安をなくす。 | I | Resume/save state UI |
 | 47 | カード0件時にサンプル作成とCSV取込を並べる。 | I | Sample or CSV empty-state |
-| 48 | 問題文長に応じてDynamic Typeとスクロールを使い分ける。 | P | Scroll and dynamic type implemented; extreme screen/AX validation pending |
+| 48 | 問題文長に応じてDynamic Typeとスクロールを使い分ける。 | P | Single scroll viewport and fixed-height-independent card at accessibility sizes; max-text simulator UI added, CI/device pending |
 | 49 | 学習中に広告が評価ボタン位置を押し上げないようにする。 | I | No ads in gameplay; SDK not integrated |
 | 50 | Reduce Motion有効時は3D反転をフェードに置き換える。 | I | Motion setting disables transition; no 3D flip |
 | 51 | 今日の完了数・新規数・復習残数をダッシュボードに出す。 | I | ProgressDashboard counts |
@@ -69,7 +69,7 @@
 | 63 | 発音・例文を必要なカードだけ追加できるようにする。 | I | Reading/example fields |
 | 64 | キーボードのSpaceと方向キーで学習可能にする。 | I | Keyboard shortcuts |
 | 65 | 選択状態を色だけで示さず文字・形も併用する。 | I | Text/icons and selection check |
-| 66 | 大きな文字でもカード評価ボタンが重ならないようにする。 | P | Scrollable controls; physical max text pending |
+| 66 | 大きな文字でもカード評価ボタンが重ならないようにする。 | P | Stack speech/status controls at accessibility sizes; max-text long-card rating UI added, CI/device pending |
 | 67 | VoiceOverの順序を問題→回答→評価に固定する。 | P | Front/back distinct; actual VoiceOver focus order unchecked |
 | 68 | 英語・日本語のUI文字列をローカライズファイルへ移す。 | P | Japanese/English 328 keys; exhaustive UI/plural audit pending |
 | 69 | 復習通知は自分が選んだ時刻だけに設定する。 | I | User-selected daily reminder |
@@ -84,15 +84,15 @@
 | 78 | クラッシュログに問題・答えの生テキストを含めないようにする。 | P | Static code review, crash SDK/platform audit pending |
 | 79 | 小学生等の利用を想定し広告設定とプライバシー回答を見直す。 | P | No ads/analytics, store age/privacy decision pending |
 | 80 | 実際のSDK挙動と公開プライバシー文書を照合する。 | D | Shipping SDK/OS disclosure and policy reconciliation needs release configuration |
-| 81 | 1000枚のデッキで起動からカード表示までの時間を測定する。 | P | 1000-card fixture measurement/UI pending latest iOS CI |
+| 81 | 1000枚のデッキで起動からカード表示までの時間を測定する。 | P | 1000-card disk reopen 0.114s; seeded simulator launch to first card 6.132s in 5c40a1e CI, physical startup pending |
 | 82 | 10万件のReviewLogから今日の復習を抽出する性能を測る。 | I | 100k review index/plan/due 0.267 s macOS CI earlier |
 | 83 | 一覧を遅延読み込みしスクロール時のメモリを計測する。 | P | 50-row paging; memory scroll measurement pending |
-| 84 | デッキ削除の参照整合性をテストする。 | I | Empty deck and references/rollback tests authored; latest CI pending |
+| 84 | デッキ削除の参照整合性をテストする。 | I | Empty deck and references/rollback tests passed at 5c40a1e CI |
 | 85 | CSVの不正行・重複・Unicode入力の自動テストを作る。 | I | Parser malformed/duplicate/Unicode tests |
-| 86 | カード編集中のバックグラウンド遷移で入力保持を確認する。 | P | In-memory draft, guard and background UI test this round; process termination not persisted |
+| 86 | カード編集中のバックグラウンド遷移で入力保持を確認する。 | P | In-memory draft and background/close cancellation UI passed at 5c40a1e CI; process termination not persisted |
 | 87 | 端末時刻変更を含む日次スケジューラのテストを追加する。 | I | Fixed calendar/DST/timezone test; physical clock pending |
 | 88 | 広告が失敗した際の空白レイアウトをUIテストで確認する。 | D | No ad SDK; ad-failure layout not applicable until approved |
-| 89 | VoiceOverと最大文字サイズの実機テスト手順を用意する。 | P | Manual test steps in release checklist, no physical results |
+| 89 | VoiceOverと最大文字サイズの実機テスト手順を用意する。 | P | Manual test steps plus accessibility5 long-card home/review simulator journey added; actual VoiceOver/physical device pending |
 | 90 | CIでビルド・ユニットテストを通し、公開前の必須チェックにする。 | I | CI core, iOS UI and release; required branch protection not verified |
 | 91 | 記憶の定着を短時間で支援する対象ユーザーを一つに絞る。 | D | Product positioning decision |
 | 92 | 競合単語帳と比較してMill独自のカード体験を言語化する。 | P | Proposed no-account local two-way spaced review; competitive validation remains |

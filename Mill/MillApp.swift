@@ -11,7 +11,17 @@ struct MillApp: App {
         WindowGroup {
             Group {
                 if let container {
+                    #if DEBUG
+                    if ProcessInfo.processInfo.arguments.contains("--ui-testing") &&
+                        ProcessInfo.processInfo.arguments.contains("--max-text") {
+                        ContentView().modelContainer(container).environmentObject(reminderDelegate)
+                            .environment(\.dynamicTypeSize, .accessibility5)
+                    } else {
+                        ContentView().modelContainer(container).environmentObject(reminderDelegate)
+                    }
+                    #else
                     ContentView().modelContainer(container).environmentObject(reminderDelegate)
+                    #endif
                 } else if !attemptedLoad {
                     ProgressView("カードを読み込んでいます")
                 } else {
@@ -50,6 +60,15 @@ struct MillApp: App {
                     for i in 0..<1_000 {
                         context.insert(Word(question: "Fixture \(i)", answer: "Answer \(i)", deckID: deck.id, sortOrder: i))
                     }
+                    try context.save()
+                }
+            }
+            if temporary && ProcessInfo.processInfo.arguments.contains("--max-text") {
+                let context = loaded.mainContext
+                if let deck = try context.fetch(FetchDescriptor<Deck>()).first {
+                    context.insert(Word(question: "Long question: " + String(repeating: "Read each word carefully. ", count: 5),
+                                        answer: "Long answer: " + String(repeating: "Recall the meaning carefully. ", count: 5),
+                                        deckID: deck.id, sortOrder: 0))
                     try context.save()
                 }
             }

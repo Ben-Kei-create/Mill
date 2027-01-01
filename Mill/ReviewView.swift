@@ -9,6 +9,7 @@ struct ReviewView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query private var words: [Word]
     @Query private var logs: [ReviewLog]
     @AppStorage("review.newLimit") private var newLimit = 10
@@ -71,6 +72,7 @@ struct ReviewView: View {
             .frame(maxWidth: 650)
             .frame(maxWidth: .infinity)
         }
+        .accessibilityIdentifier("reviewScroll")
         .navigationTitle("今日の復習")
         .onAppear { now = Date(); restoreSession(); updateClock() }
         .onDisappear { speech.stop(); stopClock() }
@@ -136,10 +138,13 @@ struct ReviewView: View {
         let reverse = session.direction == .reverse
         let key = ReviewKey(cardID: id, direction: session.direction)
         let state = ReviewEngine.state(ReviewEngine.latest(history, for: key))
+        let adaptive = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
         return VStack(alignment: .leading, spacing: 18) {
-            HStack {
+            adaptive {
                 Text("残り \(pending.count) / \(session.cardIDs.count)").font(.subheadline.monospacedDigit())
-                Spacer()
+                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                 Text(LocalizedStringKey(state == .new ? "未学習" : state == .learning ? "復習中" : "定着済み")).font(.caption.weight(.semibold))
             }.foregroundStyle(.secondary)
             ProgressView(value: Double(session.cardIDs.count - pending.count), total: Double(max(1, session.cardIDs.count)))
@@ -148,6 +153,7 @@ struct ReviewView: View {
                     .foregroundStyle(.secondary).font(.caption.weight(.semibold))
                 if revealedID == id {
                     Text(reverse ? card.question : card.answer).font(.title2.weight(.semibold)).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("reviewBack")
                     Divider()
                     Text("出題：\(reverse ? card.answer : card.question)").font(.subheadline).foregroundStyle(.secondary)
@@ -160,6 +166,7 @@ struct ReviewView: View {
                     }
                 } else {
                     Text(reverse ? card.answer : card.question).font(.title2.weight(.semibold)).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("reviewFront")
                 }
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
@@ -170,7 +177,7 @@ struct ReviewView: View {
                     rate(value.translation.width > 0 ? .correct : .again, id: id, session: session)
                 })
             // Pass only the text currently visible; reveal is the only way to reach the answer.
-            HStack {
+            adaptive {
                 Button {
                     let front = reverse ? card.answer : card.question
                     let back = reverse ? card.question : card.answer
