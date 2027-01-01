@@ -1,6 +1,6 @@
-# Mill 100項目棚卸し（第20巡・2027-01-01）
+# Mill 100項目棚卸し（第21巡・2027-01-01）
 
-参照: 初版ロードマップ（2cda5be）、専用ブランチ b54d6a1 までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
+参照: 初版ロードマップ（2cda5be）、専用ブランチ 820d3d8 までの実装と今回の差分。I = ソース実装／テスト追加済み（すべての実機検証完了を意味しない）、P = 部分実装または検証待ち、D = 未着手・ユーザー判断/公開構成待ち。CIは個別commitごとに確認。公開準備度への単純換算不可。
 
 | # | 元の要件 | 状態 | 根拠・残り |
 |---:|---|:---:|---|
@@ -71,7 +71,7 @@
 | 65 | 選択状態を色だけで示さず文字・形も併用する。 | I | Text/icons and selection check |
 | 66 | 大きな文字でもカード評価ボタンが重ならないようにする。 | I | Stack speech/status controls at accessibility5; same CI actual reveal/rating completion pass; device pending |
 | 67 | VoiceOverの順序を問題→回答→評価に固定する。 | P | Front/back distinct; actual VoiceOver focus order unchecked |
-| 68 | 英語・日本語のUI文字列をローカライズファイルへ移す。 | P | Japanese/English 328 keys; exhaustive UI/plural audit pending |
+| 68 | 英語・日本語のUI文字列をローカライズファイルへ移す。 | P | 336 matched Japanese/English keys, format parity CI; explicit localized first-run sample/default deck, duplicate message, review and restore counts; new real English journey pending; full UI/plural audit remains |
 | 69 | 復習通知は自分が選んだ時刻だけに設定する。 | I | User-selected daily reminder |
 | 70 | 通知から該当デッキの今日の復習へ直接移動する。 | P | Scoped navigation implemented, physical notification tap pending |
 | 71 | CSVエクスポートでカードとデッキ情報を保存する。 | I | CSV export |
@@ -97,7 +97,7 @@
 | 91 | 記憶の定着を短時間で支援する対象ユーザーを一つに絞る。 | D | Product positioning decision |
 | 92 | 競合単語帳と比較してMill独自のカード体験を言語化する。 | P | Proposed no-account local two-way spaced review; competitive validation remains |
 | 93 | サンプルデッキに著作権上利用可能な自作問題を用意する。 | I | Original sample cards |
-| 94 | オンボーディングを自作カード3枚の学習完了まで短縮する。 | P | Fresh empty state 3-card optional target, successful authored-card count, direct review route, 19th CI53098038936: first real save counted 1/3, second field inaccessible after scroll/keyboard; first-run editor returns to input after save, 3-card actual review assertions retained; new CI pending |
+| 94 | オンボーディングを自作カード3枚の学習完了まで短縮する。 | I | 820d3d8 CI53111628735 job164466663363 real 3 self-authored cards → 3 correct front/back ratings → completion/due none, 126.393s; optional 1-card start |
 | 95 | 広告はセッション終了画面を第一候補とし学習を邪魔しない配置にする。 | D | Ads policy design only, no SDK |
 | 96 | 無料と有料の違いを明示し復習の基礎機能は阻害しない。 | D | No monetization decision |
 | 97 | 購入復元や広告非表示を採用する場合、Sandboxで確認する。 | D | No purchase restore sandbox |
@@ -105,4 +105,4 @@
 | 99 | 小規模テストで翌日再訪率とカード作成離脱を測定する。 | D | User research/opt-in metrics not collected |
 | 100 | 指標が改善しない場合は単独開発を停止し共通復習モジュールへ統合する。 | D | Product decision after evidence; no automatic shutdown |
 
-集計: I 74 / P 17 / D 9
+集計: I 75 / P 16 / D 9

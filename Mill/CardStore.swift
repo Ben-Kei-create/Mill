@@ -9,7 +9,7 @@ enum CardStore {
     static func prepare(_ context: ModelContext) throws {
         var decks = try context.fetch(FetchDescriptor<Deck>(sortBy: [SortDescriptor(\.createdAt)]))
         if decks.isEmpty {
-            let initial = Deck(name: "単語帳")
+            let initial = Deck(name: String(localized: "単語帳"))
             context.insert(initial)
             decks = [initial]
         }

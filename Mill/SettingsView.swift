@@ -215,7 +215,7 @@ struct SettingsView: View {
                 Button(LocalizedStringKey(editingID == nil ? "別カードとして登録" : "このカードを保存")) { save(updating: editingWord) }
                 Button("キャンセル", role: .cancel) {}
             } message: {
-                Text(duplicateWord.map { "既存の答え：\($0.answer)" } ?? "登録内容を確認してください。")
+                Text(verbatim: duplicateWord.map { String(localized: "既存の答え：\($0.answer)") } ?? String(localized: "登録内容を確認してください。"))
             }
             .onChange(of: selectedDeckID) { _, _ in selectedWords = []; selectionMode = false; search = ""; visibleLimit = 50 }
             .onChange(of: search) { _, _ in

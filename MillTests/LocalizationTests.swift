@@ -10,6 +10,14 @@ final class LocalizationTests: XCTestCase {
         let ja = try XCTUnwrap(Bundle(url: jaURL))
         for (key, translation) in [
             ("単語を追加", "Add a card"),
+            ("単語帳", "Deck"),
+            ("日本の首都は？", "What is the capital of Japan?"),
+            ("東京", "Tokyo"),
+            ("問題→答え", "Question → Answer"),
+            ("答え→問題", "Answer → Question"),
+            ("削除", "Delete"),
+            ("既存の答え：%@", "Existing answer: %@"),
+            ("%lld件（最大%lld件）", "%lld (max %lld)"),
             ("作ったカードで復習する", "Review my cards"),
             ("自作カード %lld / 3枚", "%lld / 3 cards created"),
             ("今日の復習", "Today's review"),

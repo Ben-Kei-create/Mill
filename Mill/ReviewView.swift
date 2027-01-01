@@ -116,8 +116,8 @@ struct ReviewView: View {
                 .font(.caption).foregroundStyle(.secondary)
             Text("今日の新規学習：\(ReviewEngine.newCountToday(history: history, now: now, calendar: .current))件")
                 .font(.subheadline)
-            LabeledContent("今回の対象", value: "\(plan.count)件（最大\(weakOnly ? 10 : 20)件）")
-            if !plan.isEmpty { LabeledContent("所要時間の目安", value: "約\(ReviewEngine.estimatedMinutes(cardCount: plan.count))分") }
+            LabeledContent("今回の対象", value: String(localized: "\(plan.count)件（最大\(weakOnly ? 10 : 20)件）"))
+            if !plan.isEmpty { LabeledContent("所要時間の目安", value: String(localized: "約\(ReviewEngine.estimatedMinutes(cardCount: plan.count))分")) }
             Text("1枚15秒として計算した目安です。自分のペースで進められます。")
                 .font(.caption).foregroundStyle(.secondary)
             Button("復習を始める") {

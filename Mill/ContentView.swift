@@ -101,6 +101,7 @@ struct ContentView: View {
                         .accessibilityIdentifier("addFirstCard")
                     if words.allSatisfy({ $0.deletedAt != nil }), !decks.isEmpty {
                         Button("サンプルカードを作る", action: addSample).buttonStyle(.bordered)
+                            .accessibilityIdentifier("addSampleCard")
                         Button("CSVから取り込む") { showCSV = true }.buttonStyle(.bordered)
                     }
                 }
@@ -221,7 +222,7 @@ struct ContentView: View {
 
     private func addSample() {
         guard words.allSatisfy({ $0.deletedAt != nil }), let deck = decks.first else { return }
-        context.insert(Word(question: "日本の首都は？", answer: "東京", deckID: deck.id,
+        context.insert(Word(question: String(localized: "日本の首都は？"), answer: String(localized: "東京"), deckID: deck.id,
                             sortOrder: CardStore.nextOrder(in: words, deckID: deck.id)))
         do { try context.save(); selectedDeckID = nil; selectedTag = nil; importantOnly = false }
         catch { context.rollback(); sampleError = true }

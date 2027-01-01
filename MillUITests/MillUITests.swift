@@ -1,6 +1,45 @@
 import XCTest
 
 final class MillUITests: XCTestCase {
+    func testEnglishSampleAndDuplicatePromptPreserveOriginalCard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        continueAfterFailure = false
+        let sample = app.buttons["addSampleCard"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 10))
+        sample.tap()
+        let question = app.staticTexts["cardQuestion"]
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        XCTAssertEqual(question.label, "What is the capital of Japan?")
+        app.buttons["revealAnswer"].tap()
+        XCTAssertTrue(app.staticTexts["cardAnswer"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["cardAnswer"].label, "Tokyo")
+        app.buttons["manageCards"].tap()
+        let questionField = app.descendants(matching: .any)["newQuestion"].firstMatch
+        let answerField = app.descendants(matching: .any)["newAnswer"].firstMatch
+        XCTAssertTrue(questionField.waitForExistence(timeout: 5))
+        questionField.tap()
+        questionField.typeText("What is the capital of Japan?")
+        answerField.tap()
+        answerField.typeText("Do not replace")
+        app.buttons["saveCard"].tap()
+        let existing = app.staticTexts["Existing answer: Tokyo"]
+        XCTAssertTrue(existing.waitForExistence(timeout: 10), "Duplicate explanation should use English and preserve the original answer")
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "english-duplicate-prompt"
+        capture.lifetime = .keepAlways
+        self.add(capture)
+        app.buttons["Cancel"].firstMatch.tap()
+        app.buttons["Close"].tap()
+        let discard = app.buttons["Discard changes"]
+        XCTAssertTrue(discard.waitForExistence(timeout: 5))
+        discard.tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        if !app.staticTexts["cardAnswer"].exists { app.buttons["revealAnswer"].tap() }
+        XCTAssertEqual(app.staticTexts["cardAnswer"].label, "Tokyo")
+    }
+
     func testFirstRunAuthorsThreeCardsAndCompletesRealReview() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

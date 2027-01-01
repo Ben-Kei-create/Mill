@@ -18,13 +18,13 @@ struct DataRestoreView: View {
             }
             if let preview {
                 Section("復元前の確認") {
-                    LabeledContent("追加する単語帳", value: "\(preview.decks.count)件")
-                    LabeledContent("追加するカード", value: "\(preview.cards.count)枚")
-                    LabeledContent("うちゴミ箱", value: "\(preview.cards.filter { $0.deletedAt != nil }.count)枚")
-                    LabeledContent("追加する復習履歴", value: "\(preview.ratings.count)件")
-                    LabeledContent("すでに同一", value: "\(preview.identical)件")
-                    LabeledContent("内容が衝突", value: "\(preview.conflicts)件")
-                    LabeledContent("衝突した親に関連", value: "\(preview.blocked)件")
+                    LabeledContent("追加する単語帳", value: String(localized: "\(preview.decks.count)件"))
+                    LabeledContent("追加するカード", value: String(localized: "\(preview.cards.count)枚"))
+                    LabeledContent("うちゴミ箱", value: String(localized: "\(preview.cards.filter { $0.deletedAt != nil }.count)枚"))
+                    LabeledContent("追加する復習履歴", value: String(localized: "\(preview.ratings.count)件"))
+                    LabeledContent("すでに同一", value: String(localized: "\(preview.identical)件"))
+                    LabeledContent("内容が衝突", value: String(localized: "\(preview.conflicts)件"))
+                    LabeledContent("衝突した親に関連", value: String(localized: "\(preview.blocked)件"))
                     Text("同一の名前でもIDが異なる単語帳は別の単語帳として追加されます。通知・途中の復習・学習時間は復元対象外です。")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("確認したデータだけ追加する", action: restore).disabled(preview.additions == 0)

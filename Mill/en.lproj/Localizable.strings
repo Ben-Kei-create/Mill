@@ -1,7 +1,7 @@
 // App UI labels. User-entered content is not translated.
 "%lld件" = "%lld";
 "%lld件を追加しました。元のデータは保持されています。" = "Added %lld records. Your original data is preserved.";
-"%lld件（最大%lld件）" = "%lld cards (up to %lld)";
+"%lld件（最大%lld件）" = "%lld (max %lld)";
 "%lld枚" = "%lld";
 "1枚15秒として計算した目安です。自分のペースで進められます。" = "Estimated at 15 seconds per card. Study at your own pace.";
 "CSVから取り込む" = "Import CSV";
@@ -205,7 +205,7 @@
 "新規学習" = "New cards studied";
 "期限到来の復習" = "Reviews due";
 "連続学習" = "Study streak";
-"%lld日" = "%lld days";
+"%lld日" = "Days: %lld";
 "直近7日の復習画面滞在" = "Review screen time, last 7 days";
 "%lld分" = "%lld min";
 "画面が開き、復習中でアプリが前面にある時間のみ。以前の未計測時間は含みません。" = "Includes only time spent actively reviewing with the app open. Earlier untracked time is excluded.";
@@ -340,3 +340,9 @@
 "まず覚えたいことを3枚のカードにして、最初の復習を始めてみましょう。1枚からでも始められます。" = "Make three cards about something you want to remember, then try your first review. You can start with just one.";
 "自作カード %lld / 3枚" = "%lld / 3 cards created";
 "作ったカードで復習する" = "Review my cards";
+
+"問題→答え" = "Question → Answer";
+"答え→問題" = "Answer → Question";
+"削除" = "Delete";
+"日本の首都は？" = "What is the capital of Japan?";
+"東京" = "Tokyo";
