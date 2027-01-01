@@ -19,7 +19,7 @@ final class MillUITests: XCTestCase {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = name
             shot.lifetime = .keepAlways
-            add(shot)
+            self.add(shot)
         }
         for (index, front) in ["Moon", "Sun", "Earth"].enumerated() {
             // SwiftUI Form lazily removes offscreen rows from the AX tree.
