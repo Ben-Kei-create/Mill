@@ -302,6 +302,50 @@ final class MillUITests: XCTestCase {
         add(capture)
     }
 
+    func testReminderScopeExcludesOtherDeckAndTrashAndHandlesMissingDeck() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reminder-fixture", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        continueAfterFailure = false
+        let scope = app.staticTexts["reminderReviewScope"]
+        XCTAssertTrue(scope.waitForExistence(timeout: 15))
+        XCTAssertEqual(scope.label, "Target fixture deck")
+        let start = app.buttons["startReview"]
+        for _ in 0..<5 where !start.isHittable { app.swipeUp() }
+        XCTAssertTrue(start.isHittable, start.debugDescription)
+        start.tap()
+        let front = app.staticTexts["reviewFront"]
+        XCTAssertTrue(front.waitForExistence(timeout: 10))
+        XCTAssertEqual(front.label, "Target question")
+        XCTAssertEqual(app.staticTexts["reviewRemaining"].label, "Remaining 1 / 1")
+        XCTAssertTrue(scope.exists)
+        XCTAssertFalse(app.staticTexts["Other question"].isHittable)
+        XCTAssertFalse(app.staticTexts["Trashed question"].isHittable)
+        let reveal = app.buttons["reviewReveal"]
+        for _ in 0..<5 where !reveal.isHittable { app.swipeUp() }
+        reveal.tap()
+        XCTAssertEqual(app.staticTexts["reviewBack"].label, "Target answer")
+        let correct = app.buttons["reviewRate_correct"]
+        for _ in 0..<5 where !correct.isHittable { app.swipeUp() }
+        XCTAssertTrue(correct.isHittable, correct.debugDescription)
+        correct.tap()
+        XCTAssertTrue(app.staticTexts["Session complete"].waitForExistence(timeout: 10))
+        XCTAssertFalse(front.exists)
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "reminder-target-completed"
+        capture.lifetime = .keepAlways
+        add(capture)
+
+        app.terminate()
+        app.launchArguments += ["--missing-reminder"]
+        app.launch()
+        let missing = app.alerts["Reminder deck not found"]
+        XCTAssertTrue(missing.waitForExistence(timeout: 15))
+        missing.buttons["Close"].tap()
+        XCTAssertFalse(scope.exists)
+        XCTAssertTrue(app.buttons["reviewHome"].waitForExistence(timeout: 5))
+    }
+
     func testResetRequiresTwoConfirmationsAndCancelPreservesFixture() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

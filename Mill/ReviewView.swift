@@ -5,6 +5,7 @@ import MillCore
 struct ReviewView: View {
     let candidateIDs: Set<UUID>
     private let scopedSession: Bool
+    private let scopeName: String?
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,9 +30,10 @@ struct ReviewView: View {
     @State private var activeSince: Date?
     @State private var activeUptime: TimeInterval?
 
-    init(candidateIDs: Set<UUID>, initialWeakOnly: Bool = false, sessionStorageKey: String = "review.session.v1") {
+    init(candidateIDs: Set<UUID>, initialWeakOnly: Bool = false, sessionStorageKey: String = "review.session.v1", scopeName: String? = nil) {
         self.candidateIDs = candidateIDs
         scopedSession = sessionStorageKey != "review.session.v1"
+        self.scopeName = scopeName
         _savedSession = AppStorage(wrappedValue: Data(), sessionStorageKey)
         _weakOnly = State(initialValue: initialWeakOnly)
     }
@@ -56,6 +58,17 @@ struct ReviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                if let scopeName {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("対象").font(.caption).foregroundStyle(.secondary)
+                        Text(scopeName).font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("reminderReviewScope")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                }
                 if let session {
                     if let id = pending.first, let card = activeWords.first(where: { $0.stableID == id }) {
                         study(card, id: id, session: session)

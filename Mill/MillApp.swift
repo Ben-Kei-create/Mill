@@ -75,6 +75,23 @@ struct MillApp: App {
                     try context.save()
                 }
             }
+            if temporary && ProcessInfo.processInfo.arguments.contains("--reminder-fixture") {
+                let context = loaded.mainContext
+                let target = Deck(name: "Target fixture deck")
+                let other = Deck(name: "Other fixture deck")
+                context.insert(target)
+                context.insert(other)
+                context.insert(Word(question: "Target question", answer: "Target answer", deckID: target.id, sortOrder: 0))
+                context.insert(Word(question: "Other question", answer: "Other answer", deckID: other.id, sortOrder: 0))
+                let trashed = Word(question: "Trashed question", answer: "Trashed answer", deckID: target.id, sortOrder: 1)
+                trashed.deletedAt = Date()
+                context.insert(trashed)
+                try context.save()
+                // Inject the same route consumed by the real notification delegate.
+                // No OS permission, delivered notification, or real store is used.
+                reminderDelegate.pendingRoute = ProcessInfo.processInfo.arguments.contains("--missing-reminder")
+                    ? UUID().uuidString : target.id.uuidString
+            }
             if temporary && ProcessInfo.processInfo.arguments.contains("--max-text") {
                 let context = loaded.mainContext
                 if let deck = try context.fetch(FetchDescriptor<Deck>()).first {

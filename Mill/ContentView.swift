@@ -179,7 +179,11 @@ struct ContentView: View {
     private var reminderReview: some View {
         if let route = reminderRoute {
             NavigationStack {
-                ReviewView(candidateIDs: reminderIDs(route), sessionStorageKey: ReviewReminderPlan.sessionStorageKey(route))
+                ReviewView(candidateIDs: reminderIDs(route),
+                           sessionStorageKey: ReviewReminderPlan.sessionStorageKey(route),
+                           scopeName: route == "all" ? String(localized: "すべてのカード") :
+                               decks.first(where: { $0.id == UUID(uuidString: route) })?.name ??
+                               String(localized: "単語帳が見つかりません"))
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { showReminderReview = false } } }
             }
         }
