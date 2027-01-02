@@ -243,28 +243,63 @@ final class MillUITests: XCTestCase {
         more.tap()
         XCTAssertEqual(count.label.replacingOccurrences(of: ",", with: ""), "Showing 100 / 1000")
 
-        // Record the target app's physical-memory delta and elapsed time for a
-        // repeated, real list scroll. This is a simulator baseline, not a
-        // device memory ceiling, leak verdict, or pass/fail speed threshold.
-        let firstRow = app.staticTexts["Fixture 999"]
-        for _ in 0..<4 where !firstRow.isHittable { app.swipeUp() }
-        XCTAssertTrue(firstRow.isHittable, firstRow.debugDescription)
-        let options = XCTMeasureOptions()
-        options.iterationCount = 3
-        measure(metrics: [XCTMemoryMetric(application: app), XCTClockMetric()], options: options) {
-            // The first row must actually leave the viewport and return.
-            // Retain the same 100 loaded rows on every measured traversal.
-            for _ in 0..<4 { app.swipeUp() }
-            XCTAssertFalse(firstRow.isHittable, "The list must actually scroll")
-            for _ in 0..<8 where !firstRow.isHittable { app.swipeDown() }
-            XCTAssertTrue(firstRow.isHittable, "Return to the first loaded card")
-        }
         let search = app.textFields["searchCards"]
         for _ in 0..<5 where !search.isHittable { app.swipeDown() }
         XCTAssertTrue(search.isHittable)
         search.tap(); search.typeText("Fixture 0")
         XCTAssertTrue(app.staticTexts["Fixture 0"].waitForExistence(timeout: 5))
         XCTAssertEqual(count.label, "Showing 1 / 1")
+    }
+
+    func testLargeDeckMeasuresActualManagementListScrolling() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--large-fixture", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        continueAfterFailure = false
+        XCTAssertTrue(app.buttons["manageCards"].waitForExistence(timeout: 20))
+        app.buttons["manageCards"].tap()
+        let more = app.buttons["manageShowMore"]
+        for _ in 0..<8 where !more.isHittable { app.swipeUp() }
+        XCTAssertTrue(more.isHittable, more.debugDescription)
+        more.tap()
+        let count = app.staticTexts["manageVisibleCount"]
+        XCTAssertEqual(count.label.replacingOccurrences(of: ",", with: ""), "Showing 100 / 1000")
+
+        // Match the management button's synthetic UUID, not visible text
+        // shared by the underlying home card. Short in-sheet gestures avoid
+        // overshooting the first loaded row after expanding a page.
+        func row(_ index: Int) -> XCUIElement {
+            app.buttons[String(format: "manageCardRow-00000000-0000-4000-8000-%012d", index)]
+        }
+        let first = row(999)
+        let later = row(989)
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.45))
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.70))
+        func scrollForward() { lower.press(forDuration: 0.05, thenDragTo: upper) }
+        func scrollBack() { upper.press(forDuration: 0.05, thenDragTo: lower) }
+        for _ in 0..<8 where !first.isHittable { scrollForward() }
+        XCTAssertTrue(first.isHittable, first.debugDescription)
+        XCTAssertTrue(first.label.contains("Fixture 999"), first.debugDescription)
+
+        // Retain the same loaded 100 rows. Prove a distinct later row
+        // becomes visible and the first leaves, then return each iteration.
+        // The paging/search regression is a separate test; no performance
+        // baseline is valid unless this traversal actually succeeds.
+        let options = XCTMeasureOptions()
+        options.iterationCount = 3
+        measure(metrics: [XCTMemoryMetric(application: app), XCTClockMetric()], options: options) {
+            XCTAssertTrue(first.isHittable, "Start at the first management row")
+            for _ in 0..<12 where !later.isHittable || first.isHittable { scrollForward() }
+            XCTAssertTrue(later.isHittable, "Reach a different management row")
+            XCTAssertFalse(first.isHittable, "The first row must leave the viewport")
+            for _ in 0..<12 where !first.isHittable { scrollBack() }
+            XCTAssertTrue(first.isHittable, "Return to the first management row")
+            XCTAssertFalse(later.isHittable, "Return to the initial list region")
+        }
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "large-deck-scroll-return"
+        capture.lifetime = .keepAlways
+        add(capture)
     }
 
     func testResetRequiresTwoConfirmationsAndCancelPreservesFixture() {
@@ -348,7 +383,7 @@ final class MillUITests: XCTestCase {
         answer.tap()
         answer.typeText("A")
         app.buttons["saveCard"].tap()
-        let row = app.buttons["manageCardRow"].firstMatch
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "manageCardRow-")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.swipeLeft()
         // The system delete control is localized; its identifier or visible text may differ.

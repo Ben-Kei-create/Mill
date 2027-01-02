@@ -58,7 +58,10 @@ struct MillApp: App {
                 let context = loaded.mainContext
                 if let deck = try context.fetch(FetchDescriptor<Deck>()).first {
                     for i in 0..<1_000 {
-                        context.insert(Word(question: "Fixture \(i)", answer: "Answer \(i)", deckID: deck.id, sortOrder: i))
+                        let word = Word(question: "Fixture \(i)", answer: "Answer \(i)", deckID: deck.id, sortOrder: i)
+                        // Stable synthetic identities for row-specific UI assertions.
+                        word.stableID = UUID(uuidString: String(format: "00000000-0000-4000-8000-%012d", i))
+                        context.insert(word)
                     }
                     try context.save()
                 }

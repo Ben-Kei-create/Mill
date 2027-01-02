@@ -86,7 +86,7 @@
 | 80 | 実際のSDK挙動と公開プライバシー文書を照合する。 | D | Shipping SDK/OS disclosure and policy reconciliation needs release configuration |
 | 81 | 1000枚のデッキで起動からカード表示までの時間を測定する。 | P | 1000-card disk reopen 0.114s; seeded simulator launch to first card 6.132s in 5c40a1e CI, physical startup pending |
 | 82 | 10万件のReviewLogから今日の復習を抽出する性能を測る。 | I | 100k review index/plan/due 0.267 s macOS CI earlier |
-| 83 | 一覧を遅延読み込みしスクロール時のメモリを計測する。 | P | 50-row paging; 6fd677f CI53136222653 real 50→100/1000 and off-page search pass 21.819s; target-app XCTMemoryMetric + clock over actual 100-row scroll added; metric results and physical device pending |
+| 83 | 一覧を遅延読み込みしスクロール時のメモリを計測する。 | P | 50-row paging; 6fd677f CI53136222653 real 50→100/1000 and off-page search pass 21.819s; 5758bb1 CI53220443066 model/core pass, but scroll measurement matched underlying home card and failed; separate scoped 100-row management traversal with stable synthetic row IDs added; valid measurements and physical device pending |
 | 84 | デッキ削除の参照整合性をテストする。 | I | Empty deck and references/rollback tests passed at 5c40a1e CI |
 | 85 | CSVの不正行・重複・Unicode入力の自動テストを作る。 | I | Parser malformed/duplicate/Unicode tests |
 | 86 | カード編集中のバックグラウンド遷移で入力保持を確認する。 | P | In-memory draft and background/close cancellation UI passed at 5c40a1e CI; process termination not persisted |

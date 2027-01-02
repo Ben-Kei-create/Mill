@@ -179,7 +179,7 @@ struct SettingsView: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityIdentifier("manageCardRow")
+                        .accessibilityIdentifier("manageCardRow-\(word.stableID?.uuidString ?? "unassigned")")
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             if !selectionMode { Button("複製") { requestDiscard(.duplicate(word.persistentModelID)) }.tint(.blue) }
                         }
