@@ -47,10 +47,12 @@ struct DataExportView: View {
                 }
                 Section("学習データのバックアップ") {
                     Text("単語帳\(decks.count)件、すべてのカード\(words.count)枚（ゴミ箱含む）、復習履歴\(ratings.count)件。")
+                        .accessibilityIdentifier("backupDataSummary")
                     Text("端末のファイルに保存します。通知設定や途中セッション・学習時間は含みません。")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("JSONを書き出す") { prepare(asJSON: true) }
                     NavigationLink("JSONから追加復元") { DataRestoreView() }
+                        .accessibilityIdentifier("backupRestore")
                 }
                 Section("プライバシーと端末内データ") {
                     Text("この版ではカードと復習履歴をアプリのサーバーに送信せず、広告SDKやクラウド同期も使用しません。")

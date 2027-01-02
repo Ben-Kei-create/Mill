@@ -92,6 +92,22 @@ struct MillApp: App {
                 reminderDelegate.pendingRoute = ProcessInfo.processInfo.arguments.contains("--missing-reminder")
                     ? UUID().uuidString : target.id.uuidString
             }
+            if temporary && ProcessInfo.processInfo.arguments.contains("--backup-fixture") {
+                let context = loaded.mainContext
+                if let original = try context.fetch(FetchDescriptor<Deck>()).first {
+                    original.name = "Original restore fixture"
+                    let conflict = Deck(name: "Conflicting restore fixture")
+                    context.insert(conflict)
+                    let conflictingCard = Word(question: "Original question", answer: "Keep original answer",
+                                               deckID: original.id, sortOrder: 0)
+                    conflictingCard.stableID = UUID(uuidString: "00000000-0000-4000-8000-000000009001")
+                    context.insert(conflictingCard)
+                    let identicalCard = Word(question: "Identical question", answer: "Identical answer",
+                                             deckID: original.id, sortOrder: 1)
+                    context.insert(identicalCard)
+                    try context.save()
+                }
+            }
             if temporary && ProcessInfo.processInfo.arguments.contains("--max-text") {
                 let context = loaded.mainContext
                 if let deck = try context.fetch(FetchDescriptor<Deck>()).first {

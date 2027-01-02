@@ -362,6 +362,103 @@ final class MillUITests: XCTestCase {
         XCTAssertTrue(app.buttons["reviewHome"].waitForExistence(timeout: 5))
     }
 
+    func testBackupPreviewCancelThenAddOnlyAndReplayPreservesOriginal() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--backup-fixture", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        continueAfterFailure = false
+
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name; shot.lifetime = .keepAlways; add(shot)
+        }
+        func near(_ element: XCUIElement, downward: Bool = true) {
+            for _ in 0..<12 where !element.isHittable {
+                if downward { app.swipeUp() } else { app.swipeDown() }
+            }
+            XCTAssertTrue(element.isHittable, element.debugDescription)
+        }
+        func count(_ identifier: String, equals number: String, downward: Bool = true) {
+            let element = app.descendants(matching: .any)[identifier].firstMatch
+            near(element, downward: downward)
+            XCTAssertEqual(element.value as? String, number, identifier)
+        }
+        func openRestore() {
+            let route = app.descendants(matching: .any)["backupRestore"].firstMatch
+            near(route)
+            route.tap()
+            XCTAssertTrue(app.buttons["restoreFixture"].waitForExistence(timeout: 5))
+        }
+        func backToExport() {
+            app.navigationBars["Restore from JSON"].buttons.firstMatch.tap()
+            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 10))
+        }
+        func summary(_ expected: String) {
+            let row = app.staticTexts["backupDataSummary"]
+            near(row)
+            XCTAssertEqual(row.label, expected)
+        }
+
+        XCTAssertTrue(app.buttons["dataExport"].waitForExistence(timeout: 10))
+        app.buttons["dataExport"].tap()
+        summary("2 decks, 2 cards including trash, and 0 review records.")
+        openRestore()
+        app.buttons["restoreFixture"].tap()
+        count("restoreDeckCount", equals: "1")
+        count("restoreCardCount", equals: "1")
+        count("restoreRatingCount", equals: "1")
+        count("restoreIdenticalCount", equals: "2")
+        count("restoreConflictCount", equals: "2")
+        count("restoreBlockedCount", equals: "2")
+        capture("backup-preview-summary")
+        let disclosure = app.descendants(matching: .any)["restoreBreakdown"].firstMatch
+        near(disclosure)
+        disclosure.tap()
+        count("restoreDeckConflicts", equals: "1")
+        count("restoreCardConflicts", equals: "1")
+        count("restoreCardBlocked", equals: "1")
+        count("restoreRatingAdded", equals: "1")
+        count("restoreRatingBlocked", equals: "1")
+        capture("backup-preview-kind-breakdown")
+
+        let cancel = app.buttons["restoreCancel"]
+        near(cancel); cancel.tap()
+        XCTAssertFalse(app.buttons["restoreApply"].exists)
+        backToExport()
+        summary("2 decks, 2 cards including trash, and 0 review records.")
+        capture("backup-cancel-keeps-records")
+        openRestore()
+        app.buttons["restoreFixture"].tap()
+        let apply = app.buttons["restoreApply"]
+        near(apply); XCTAssertTrue(apply.isEnabled); apply.tap()
+        let status = app.staticTexts["restoreStatus"]
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        XCTAssertEqual(status.label, "Added 3 records. Your original data is preserved.")
+        capture("backup-add-records")
+
+        // The same encoded archive is retained in this view; replay is
+        // idempotent and never changes the conflicting original data.
+        let fixture = app.buttons["restoreFixture"]
+        near(fixture, downward: false); fixture.tap()
+        count("restoreDeckCount", equals: "0")
+        count("restoreCardCount", equals: "0")
+        count("restoreRatingCount", equals: "0")
+        count("restoreConflictCount", equals: "2")
+        count("restoreBlockedCount", equals: "2")
+        near(apply); XCTAssertFalse(apply.isEnabled)
+        capture("backup-replay-no-additions")
+        near(cancel); cancel.tap()
+        backToExport()
+        summary("3 decks, 3 cards including trash, and 1 review records.")
+        app.buttons["Close"].tap()
+        app.buttons["manageCards"].tap()
+        let original = app.buttons["manageCardRow-00000000-0000-4000-8000-000000009001"]
+        near(original)
+        XCTAssertTrue(original.staticTexts["Keep original answer"].exists || original.label.contains("Keep original answer"))
+        XCTAssertFalse(original.label.contains("Do not overwrite answer"))
+        capture("backup-original-answer-preserved")
+    }
+
     func testResetRequiresTwoConfirmationsAndCancelPreservesFixture() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
