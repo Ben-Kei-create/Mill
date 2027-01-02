@@ -73,7 +73,7 @@
 | 67 | VoiceOverの順序を問題→回答→評価に固定する。 | P | Persistent prompt before answer, optional detail and rating; 6fd677f CI53136222653 job164543556133 real home/forward/reverse recall and order pass 27.744s; actual VoiceOver focus order unchecked |
 | 68 | 英語・日本語のUI文字列をローカライズファイルへ移す。 | P | 336 matched Japanese/English keys, format parity CI; explicit localized first-run sample/default deck, duplicate message, review and restore counts; 97788cb CI53122743475 job164501483802 real English sample/duplicate/cancel/old Tokyo retained 40.153s; bundle and 336-key parity passed; full UI/plural audit remains |
 | 69 | 復習通知は自分が選んだ時刻だけに設定する。 | I | User-selected daily reminder |
-| 70 | 通知から該当デッキの今日の復習へ直接移動する。 | P | Scoped navigation and explicit named scope; DEBUG isolated route UI covers target-only, trash exclusion, completion and missing target; new CI and physical notification tap pending |
+| 70 | 通知から該当デッキの今日の復習へ直接移動する。 | P | Scoped navigation and explicit named scope; DEBUG isolated route UI covers target-only, trash exclusion, completion and missing target; 35f56cd CI53245566641 job164890647271 target-only and missing-deck UI passed 18.815s; physical notification tap pending |
 | 71 | CSVエクスポートでカードとデッキ情報を保存する。 | I | CSV export |
 | 72 | レビュー履歴付きJSONのバックアップ・復元を実装する。 | I | JSON including logs, add-only restore |
 | 73 | 復元前にデータ差分と置換・追加の範囲を表示する。 | P | Diff and conflicts shown, destructive replacement intentionally absent |
@@ -86,7 +86,7 @@
 | 80 | 実際のSDK挙動と公開プライバシー文書を照合する。 | D | Shipping SDK/OS disclosure and policy reconciliation needs release configuration |
 | 81 | 1000枚のデッキで起動からカード表示までの時間を測定する。 | P | 1000-card disk reopen 0.114s; seeded simulator launch to first card 6.132s in 5c40a1e CI, physical startup pending |
 | 82 | 10万件のReviewLogから今日の復習を抽出する性能を測る。 | I | 100k review index/plan/due 0.267 s macOS CI earlier |
-| 83 | 一覧を遅延読み込みしスクロール時のメモリを計測する。 | P | 50-row paging; 6fd677f CI53136222653 real 50→100/1000 and off-page search pass 21.819s; 5758bb1 CI53220443066 model/core pass, but scroll measurement matched underlying home card and failed; f75c255 CI53232776040 job164849505518 separate scoped 100-row traversal passed 91.971s, 3 samples mean peak 71,753.280 kB / absolute 71,119.765 kB / delta 103.765 kB / clock 11.323s; paging+off-page search 16.553s; physical device and full data-fetch paging pending |
+| 83 | 一覧を遅延読み込みしスクロール時のメモリを計測する。 | P | 50-row paging; 6fd677f CI53136222653 real 50→100/1000 and off-page search pass 21.819s; 5758bb1 CI53220443066 model/core pass, but scroll measurement matched underlying home card and failed; f75c255 CI53232776040 job164849505518 separate scoped 100-row traversal passed 91.971s, 3 samples mean peak 71,753.280 kB / absolute 71,119.765 kB / delta 103.765 kB / clock 11.323s; paging+off-page search 16.553s; 35f56cd CI53245566641 later measurement failed when both rows visible on return; reset must verify both visibility conditions, fresh measurement pending; physical device and full data-fetch paging pending |
 | 84 | デッキ削除の参照整合性をテストする。 | I | Empty deck and references/rollback tests passed at 5c40a1e CI |
 | 85 | CSVの不正行・重複・Unicode入力の自動テストを作る。 | I | Parser malformed/duplicate/Unicode tests |
 | 86 | カード編集中のバックグラウンド遷移で入力保持を確認する。 | P | In-memory draft and background/close cancellation UI passed at 5c40a1e CI; process termination not persisted |

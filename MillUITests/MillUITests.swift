@@ -277,8 +277,25 @@ final class MillUITests: XCTestCase {
         let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.70))
         func scrollForward() { lower.press(forDuration: 0.05, thenDragTo: upper) }
         func scrollBack() { upper.press(forDuration: 0.05, thenDragTo: lower) }
-        for _ in 0..<8 where !first.isHittable { scrollForward() }
-        XCTAssertTrue(first.isHittable, first.debugDescription)
+        func restoreInitialRegion() {
+            // A large viewport may show rows 999 and 989 simultaneously.
+            // Do not stop as soon as 999 re-enters; move back until 989
+            // leaves as well. If we reach the header with 999 still below
+            // the viewport, a short forward gesture puts it back in view.
+            for _ in 0..<18 {
+                let firstVisible = first.isHittable
+                let laterVisible = later.isHittable
+                if firstVisible && !laterVisible { return }
+                if !firstVisible && !laterVisible && more.isHittable {
+                    scrollForward()
+                } else {
+                    scrollBack()
+                }
+            }
+            XCTAssertTrue(first.isHittable, "Return to the first management row")
+            XCTAssertFalse(later.isHittable, "Return to the initial list region")
+        }
+        restoreInitialRegion()
         XCTAssertTrue(first.label.contains("Fixture 999"), first.debugDescription)
 
         // Retain the same loaded 100 rows. Prove a distinct later row
@@ -289,12 +306,11 @@ final class MillUITests: XCTestCase {
         options.iterationCount = 3
         measure(metrics: [XCTMemoryMetric(application: app), XCTClockMetric()], options: options) {
             XCTAssertTrue(first.isHittable, "Start at the first management row")
+            XCTAssertFalse(later.isHittable, "Start outside the later list region")
             for _ in 0..<12 where !later.isHittable || first.isHittable { scrollForward() }
             XCTAssertTrue(later.isHittable, "Reach a different management row")
             XCTAssertFalse(first.isHittable, "The first row must leave the viewport")
-            for _ in 0..<12 where !first.isHittable { scrollBack() }
-            XCTAssertTrue(first.isHittable, "Return to the first management row")
-            XCTAssertFalse(later.isHittable, "Return to the initial list region")
+            restoreInitialRegion()
         }
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "large-deck-scroll-return"
