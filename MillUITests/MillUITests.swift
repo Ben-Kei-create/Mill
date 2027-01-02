@@ -242,6 +242,23 @@ final class MillUITests: XCTestCase {
         XCTAssertEqual(count.label.replacingOccurrences(of: ",", with: ""), "Showing 50 / 1000")
         more.tap()
         XCTAssertEqual(count.label.replacingOccurrences(of: ",", with: ""), "Showing 100 / 1000")
+
+        // Record the target app's physical-memory delta and elapsed time for a
+        // repeated, real list scroll. This is a simulator baseline, not a
+        // device memory ceiling, leak verdict, or pass/fail speed threshold.
+        let firstRow = app.staticTexts["Fixture 999"]
+        for _ in 0..<4 where !firstRow.isHittable { app.swipeUp() }
+        XCTAssertTrue(firstRow.isHittable, firstRow.debugDescription)
+        let options = XCTMeasureOptions()
+        options.iterationCount = 3
+        measure(metrics: [XCTMemoryMetric(application: app), XCTClockMetric()], options: options) {
+            // The first row must actually leave the viewport and return.
+            // Retain the same 100 loaded rows on every measured traversal.
+            for _ in 0..<4 { app.swipeUp() }
+            XCTAssertFalse(firstRow.isHittable, "The list must actually scroll")
+            for _ in 0..<8 where !firstRow.isHittable { app.swipeDown() }
+            XCTAssertTrue(firstRow.isHittable, "Return to the first loaded card")
+        }
         let search = app.textFields["searchCards"]
         for _ in 0..<5 where !search.isHittable { app.swipeDown() }
         XCTAssertTrue(search.isHittable)

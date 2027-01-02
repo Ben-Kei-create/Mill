@@ -70,7 +70,7 @@
 | 64 | キーボードのSpaceと方向キーで学習可能にする。 | I | Keyboard shortcuts |
 | 65 | 選択状態を色だけで示さず文字・形も併用する。 | I | Text/icons and selection check |
 | 66 | 大きな文字でもカード評価ボタンが重ならないようにする。 | I | Stack speech/status controls at accessibility5; same CI actual reveal/rating completion pass; device pending |
-| 67 | VoiceOverの順序を問題→回答→評価に固定する。 | P | Persistent prompt before answer, optional detail and rating; new forward/reverse real UI assertions pending; actual VoiceOver focus order unchecked |
+| 67 | VoiceOverの順序を問題→回答→評価に固定する。 | P | Persistent prompt before answer, optional detail and rating; 6fd677f CI53136222653 job164543556133 real home/forward/reverse recall and order pass 27.744s; actual VoiceOver focus order unchecked |
 | 68 | 英語・日本語のUI文字列をローカライズファイルへ移す。 | P | 336 matched Japanese/English keys, format parity CI; explicit localized first-run sample/default deck, duplicate message, review and restore counts; 97788cb CI53122743475 job164501483802 real English sample/duplicate/cancel/old Tokyo retained 40.153s; bundle and 336-key parity passed; full UI/plural audit remains |
 | 69 | 復習通知は自分が選んだ時刻だけに設定する。 | I | User-selected daily reminder |
 | 70 | 通知から該当デッキの今日の復習へ直接移動する。 | P | Scoped navigation implemented, physical notification tap pending |
@@ -86,7 +86,7 @@
 | 80 | 実際のSDK挙動と公開プライバシー文書を照合する。 | D | Shipping SDK/OS disclosure and policy reconciliation needs release configuration |
 | 81 | 1000枚のデッキで起動からカード表示までの時間を測定する。 | P | 1000-card disk reopen 0.114s; seeded simulator launch to first card 6.132s in 5c40a1e CI, physical startup pending |
 | 82 | 10万件のReviewLogから今日の復習を抽出する性能を測る。 | I | 100k review index/plan/due 0.267 s macOS CI earlier |
-| 83 | 一覧を遅延読み込みしスクロール時のメモリを計測する。 | P | 50-row paging; memory scroll measurement pending |
+| 83 | 一覧を遅延読み込みしスクロール時のメモリを計測する。 | P | 50-row paging; 6fd677f CI53136222653 real 50→100/1000 and off-page search pass 21.819s; target-app XCTMemoryMetric + clock over actual 100-row scroll added; metric results and physical device pending |
 | 84 | デッキ削除の参照整合性をテストする。 | I | Empty deck and references/rollback tests passed at 5c40a1e CI |
 | 85 | CSVの不正行・重複・Unicode入力の自動テストを作る。 | I | Parser malformed/duplicate/Unicode tests |
 | 86 | カード編集中のバックグラウンド遷移で入力保持を確認する。 | P | In-memory draft and background/close cancellation UI passed at 5c40a1e CI; process termination not persisted |
