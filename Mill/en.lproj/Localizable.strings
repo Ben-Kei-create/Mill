@@ -349,3 +349,7 @@
 
 "記録種類ごとの内訳" = "Breakdown by record type";
 "カード" = "Cards";
+
+"表示中" = "Expanded";
+
+"非表示" = "Collapsed";

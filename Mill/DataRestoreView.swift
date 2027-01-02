@@ -9,6 +9,7 @@ struct DataRestoreView: View {
     @State private var archive: BackupArchive?
     @State private var preview: BackupRestorePlan?
     @State private var status: String?
+    @State private var showBreakdown = false
     #if DEBUG
     @State private var syntheticArchive: Data?
     #endif
@@ -38,17 +39,31 @@ struct DataRestoreView: View {
                     countRow("すでに同一", count: preview.identical, id: "restoreIdenticalCount")
                     countRow("内容が衝突", count: preview.conflicts, id: "restoreConflictCount")
                     countRow("衝突した親に関連", count: preview.blocked, id: "restoreBlockedCount")
-                    DisclosureGroup("記録種類ごとの内訳") {
+                    Button {
+                        showBreakdown.toggle()
+                    } label: {
+                        HStack {
+                            Text("記録種類ごとの内訳")
+                            Spacer()
+                            Image(systemName: showBreakdown ? "chevron.up" : "chevron.down")
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(showBreakdown ? Text("表示中") : Text("非表示"))
+                    .accessibilityIdentifier("restoreBreakdown")
+                    if showBreakdown {
                         breakdown("単語帳", added: preview.decks.count, disposition: preview.deckDisposition, prefix: "restoreDeck")
                         breakdown("カード", added: preview.cards.count, disposition: preview.cardDisposition, prefix: "restoreCard")
                         breakdown("復習履歴", added: preview.ratings.count, disposition: preview.ratingDisposition, prefix: "restoreRating")
                     }
-                    .accessibilityIdentifier("restoreBreakdown")
                     Text("同一の名前でもIDが異なる単語帳は別の単語帳として追加されます。通知・途中の復習・学習時間は復元対象外です。")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("確認したデータだけ追加する", action: restore).disabled(preview.additions == 0)
                         .accessibilityIdentifier("restoreApply")
-                    Button("取り消す") { archive = nil; self.preview = nil; status = nil }
+                    Button("取り消す") { archive = nil; self.preview = nil; status = nil; showBreakdown = false }
                         .accessibilityIdentifier("restoreCancel")
                 }
             }
@@ -56,7 +71,7 @@ struct DataRestoreView: View {
         }
         .navigationTitle("JSONから復元")
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-            archive = nil; preview = nil; status = nil
+            archive = nil; preview = nil; status = nil; showBreakdown = false
             do {
                 let url = try result.get()
                 let accessed = url.startAccessingSecurityScopedResource()
@@ -86,19 +101,18 @@ struct DataRestoreView: View {
     }
 
     private func breakdown(_ title: LocalizedStringKey, added: Int, disposition: BackupRestoreDisposition, prefix: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        Group {
             Text(title).font(.headline)
             countRow("追加", count: added, id: prefix + "Added")
             countRow("すでに同一", count: disposition.identicalIDs.count, id: prefix + "Identical")
             countRow("内容が衝突", count: disposition.conflictIDs.count, id: prefix + "Conflicts")
             countRow("衝突した親に関連", count: disposition.blockedIDs.count, id: prefix + "Blocked")
         }
-        .padding(.vertical, 4)
     }
 
     #if DEBUG
     private func loadSyntheticArchive() {
-        archive = nil; preview = nil; status = nil
+        archive = nil; preview = nil; status = nil; showBreakdown = false
         do {
             if syntheticArchive == nil {
                 let live = try BackupStore.snapshot(context)
@@ -147,7 +161,7 @@ struct DataRestoreView: View {
         do {
             if try BackupStore.apply(archive, reviewedPlan: preview, context: context) {
                 status = String(localized: "\(preview.additions)件を追加しました。元のデータは保持されています。")
-                self.archive = nil; self.preview = nil
+                self.archive = nil; self.preview = nil; showBreakdown = false
             } else {
                 self.preview = try BackupStore.plan(archive, context: context)
                 status = String(localized: "現在のデータが変化したため、更新された差分を確認してください。")

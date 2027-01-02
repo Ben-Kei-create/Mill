@@ -105,4 +105,6 @@
 | 99 | 小規模テストで翌日再訪率とカード作成離脱を測定する。 | D | User research/opt-in metrics not collected |
 | 100 | 指標が改善しない場合は単独開発を停止し共通復習モジュールへ統合する。 | D | Product decision after evidence; no automatic shutdown |
 
+第29巡 #73：fadb8a0 CI53282271501 core・16 model・既存13UI成功。追加復元UIは実集計6項目まで成功後、DisclosureGroupタップ後内訳IDが取得できず失敗。内訳を明示的な44ptボタンと個別Form行、展開状態・リセットに変更し、実UIで非表示→展開→各件数→取消・追加・再読込を引き続き検証。新CI・実機ファイル選択未確認。
+
 集計: I 75 / P 16 / D 9

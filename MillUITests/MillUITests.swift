@@ -411,9 +411,12 @@ final class MillUITests: XCTestCase {
         count("restoreConflictCount", equals: "2")
         count("restoreBlockedCount", equals: "2")
         capture("backup-preview-summary")
-        let disclosure = app.descendants(matching: .any)["restoreBreakdown"].firstMatch
+        let disclosure = app.buttons["restoreBreakdown"]
         near(disclosure)
+        XCTAssertEqual(disclosure.value as? String, "Collapsed")
+        XCTAssertFalse(app.descendants(matching: .any)["restoreDeckConflicts"].exists)
         disclosure.tap()
+        XCTAssertEqual(disclosure.value as? String, "Expanded")
         count("restoreDeckConflicts", equals: "1")
         count("restoreCardConflicts", equals: "1")
         count("restoreCardBlocked", equals: "1")
