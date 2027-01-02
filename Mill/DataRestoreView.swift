@@ -27,6 +27,11 @@ struct DataRestoreView: View {
                    ProcessInfo.processInfo.arguments.contains("--backup-fixture") {
                     Button { loadSyntheticArchive() } label: { Text(verbatim: "Load synthetic backup") }
                         .accessibilityIdentifier("restoreFixture")
+                    Button {
+                        // A structurally valid archive from a hypothetical newer version.
+                        loadSelectedData(Data(#"{"version":999,"exportedAt":0,"decks":[],"cards":[],"ratings":[]}"#.utf8))
+                    } label: { Text(verbatim: "Load unsupported backup") }
+                        .accessibilityIdentifier("restoreUnsupportedFixture")
                 }
                 #endif
             }
@@ -71,17 +76,52 @@ struct DataRestoreView: View {
         }
         .navigationTitle("JSONから復元")
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-            archive = nil; preview = nil; status = nil; showBreakdown = false
-            do {
-                let url = try result.get()
-                let accessed = url.startAccessingSecurityScopedResource()
-                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-                let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
-                guard let size, size <= BackupRestore.maximumBytes else { throw BackupError.invalidRecords }
-                try loadArchive(Data(contentsOf: url))
-            } catch {
-                status = String(localized: "Millの対応するJSONを読み込めませんでした。現在のデータは変更していません。")
+            // Cancelling the picker is not an import attempt. Keep the
+            // previously reviewed plan intact; a selected new file replaces it.
+            switch result {
+            case .failure(let error):
+                let nsError = error as NSError
+                if nsError.domain == NSCocoaErrorDomain && nsError.code == CocoaError.Code.userCancelled.rawValue { return }
+                clearPreview()
+                status = String(localized: "ファイルを開けませんでした。現在のデータは変更していません。")
+            case .success(let url):
+                clearPreview()
+                do {
+                    let accessed = url.startAccessingSecurityScopedResource()
+                    defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                    let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+                    guard let size else {
+                        status = String(localized: "ファイルを開けませんでした。現在のデータは変更していません。")
+                        return
+                    }
+                    guard size <= BackupRestore.maximumBytes else {
+                        status = String(localized: "20MBを超えるバックアップは読み込めません。現在のデータは変更していません。")
+                        return
+                    }
+                    loadSelectedData(try Data(contentsOf: url))
+                } catch {
+                    status = String(localized: "ファイルを開けませんでした。現在のデータは変更していません。")
+                }
             }
+        }
+    }
+
+    private func clearPreview() {
+        archive = nil; preview = nil; status = nil; showBreakdown = false
+    }
+
+    private func loadSelectedData(_ data: Data) {
+        clearPreview()
+        guard data.count <= BackupRestore.maximumBytes else {
+            status = String(localized: "20MBを超えるバックアップは読み込めません。現在のデータは変更していません。")
+            return
+        }
+        do {
+            try loadArchive(data)
+        } catch BackupError.unsupportedVersion {
+            status = String(localized: "このバックアップのバージョンには対応していません。Millの更新を確認してください。現在のデータは変更していません。")
+        } catch {
+            status = String(localized: "Millの対応するJSONを読み込めませんでした。現在のデータは変更していません。")
         }
     }
 
@@ -149,7 +189,7 @@ struct DataRestoreView: View {
                                                      ratings: [rating(for: newCard), rating(for: blocked)]).json()
             }
             guard let syntheticArchive else { throw BackupError.invalidRecords }
-            try loadArchive(syntheticArchive)
+            loadSelectedData(syntheticArchive)
         } catch {
             status = String(localized: "Millの対応するJSONを読み込めませんでした。現在のデータは変更していません。")
         }

@@ -403,6 +403,18 @@ final class MillUITests: XCTestCase {
         app.buttons["dataExport"].tap()
         summary("2 decks, 2 cards including trash, and 0 review records.")
         openRestore()
+        // First reject a synthetically newer backup before any record changes.
+        let unsupported = app.buttons["restoreUnsupportedFixture"]
+        near(unsupported); unsupported.tap()
+        let incompatible = app.staticTexts["restoreStatus"]
+        XCTAssertTrue(incompatible.waitForExistence(timeout: 10))
+        near(incompatible)
+        XCTAssertEqual(incompatible.label, "This backup version is unsupported. Check for a Mill update. Your current data is unchanged.")
+        XCTAssertFalse(app.buttons["restoreApply"].exists)
+        capture("backup-unsupported-version")
+        backToExport()
+        summary("2 decks, 2 cards including trash, and 0 review records.")
+        openRestore()
         app.buttons["restoreFixture"].tap()
         count("restoreDeckCount", equals: "1")
         count("restoreCardCount", equals: "1")

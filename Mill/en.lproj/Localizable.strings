@@ -353,3 +353,9 @@
 "表示中" = "Expanded";
 
 "非表示" = "Collapsed";
+
+"ファイルを開けませんでした。現在のデータは変更していません。" = "Could not open the file. Your current data is unchanged.";
+
+"20MBを超えるバックアップは読み込めません。現在のデータは変更していません。" = "Backups over 20 MB cannot be read. Your current data is unchanged.";
+
+"このバックアップのバージョンには対応していません。Millの更新を確認してください。現在のデータは変更していません。" = "This backup version is unsupported. Check for a Mill update. Your current data is unchanged.";
