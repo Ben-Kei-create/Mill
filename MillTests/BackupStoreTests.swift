@@ -40,6 +40,37 @@ final class BackupStoreTests: XCTestCase {
         XCTAssertEqual(try target.fetchCount(FetchDescriptor<Word>()), 2)
     }
 
+    func testRestoreRequiresNewPreviewWhenConflictIdentitiesChangeButCountsDoNot() throws {
+        let target = try container()
+        let context = target.mainContext
+        let a = Deck(name: "A"), b = Deck(name: "Changed B")
+        context.insert(a); context.insert(b)
+        try context.save()
+        let time = Date(timeIntervalSince1970: 1700000000)
+        let newDeck = BackupDeck(id: UUID(), name: "New", createdAt: time, colorName: nil, iconName: nil)
+        let sourceA = BackupDeck(id: a.id, name: "A", createdAt: a.createdAt, colorName: nil, iconName: nil)
+        let sourceB = BackupDeck(id: b.id, name: "B", createdAt: b.createdAt, colorName: nil, iconName: nil)
+        let archive = BackupArchive(exportedAt: time, decks: [sourceA, sourceB, newDeck], cards: [], ratings: [])
+        let before = try BackupStore.plan(archive, context: context)
+        XCTAssertEqual(before.deckDisposition.identicalIDs, [a.id])
+        XCTAssertEqual(before.deckDisposition.conflictIDs, [b.id])
+        XCTAssertEqual(before.additions, 1)
+        a.name = "Changed A"; b.name = "B"
+        try context.save()
+        let revised = try BackupStore.plan(archive, context: context)
+        XCTAssertEqual(revised.identical, before.identical)
+        XCTAssertEqual(revised.conflicts, before.conflicts)
+        XCTAssertEqual(revised.additions, before.additions)
+        XCTAssertNotEqual(revised, before)
+        XCTAssertEqual(revised.deckDisposition.conflictIDs, [a.id])
+        XCTAssertFalse(try BackupStore.apply(archive, reviewedPlan: before, context: context))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Deck>()), 2)
+        XCTAssertTrue(try BackupStore.apply(archive, reviewedPlan: revised, context: context))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Deck>()), 3)
+        XCTAssertEqual(a.name, "Changed A")
+        XCTAssertEqual(b.name, "B")
+    }
+
     func testStalePlanDoesNotMutateAndConflictBlocksDescendants() throws {
         let target = try container()
         let context = target.mainContext
@@ -55,6 +86,8 @@ final class BackupStoreTests: XCTestCase {
         let revised = try BackupStore.plan(archive, context: context)
         XCTAssertEqual(revised.conflicts, 1)
         XCTAssertEqual(revised.blocked, 1)
+        XCTAssertEqual(revised.deckDisposition.conflictIDs, [deck.id])
+        XCTAssertEqual(revised.cardDisposition.blockedIDs, [card.id])
         XCTAssertEqual(revised.additions, 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<Word>()), 0)
         XCTAssertEqual(existing.name, "Keep this")

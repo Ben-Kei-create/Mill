@@ -25,6 +25,11 @@ struct DataRestoreView: View {
                     LabeledContent("すでに同一", value: String(localized: "\(preview.identical)件"))
                     LabeledContent("内容が衝突", value: String(localized: "\(preview.conflicts)件"))
                     LabeledContent("衝突した親に関連", value: String(localized: "\(preview.blocked)件"))
+                    DisclosureGroup("記録種類ごとの内訳") {
+                        breakdown("単語帳", added: preview.decks.count, disposition: preview.deckDisposition)
+                        breakdown("カード", added: preview.cards.count, disposition: preview.cardDisposition)
+                        breakdown("復習履歴", added: preview.ratings.count, disposition: preview.ratingDisposition)
+                    }
                     Text("同一の名前でもIDが異なる単語帳は別の単語帳として追加されます。通知・途中の復習・学習時間は復元対象外です。")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("確認したデータだけ追加する", action: restore).disabled(preview.additions == 0)
@@ -49,6 +54,17 @@ struct DataRestoreView: View {
                 status = String(localized: "Millの対応するJSONを読み込めませんでした。現在のデータは変更していません。")
             }
         }
+    }
+
+    private func breakdown(_ title: LocalizedStringKey, added: Int, disposition: BackupRestoreDisposition) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline)
+            LabeledContent("追加", value: String(localized: "\(added)件"))
+            LabeledContent("すでに同一", value: String(localized: "\(disposition.identicalIDs.count)件"))
+            LabeledContent("内容が衝突", value: String(localized: "\(disposition.conflictIDs.count)件"))
+            LabeledContent("衝突した親に関連", value: String(localized: "\(disposition.blockedIDs.count)件"))
+        }
+        .padding(.vertical, 4)
     }
 
     private func restore() {

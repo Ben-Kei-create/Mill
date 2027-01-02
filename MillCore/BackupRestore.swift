@@ -1,12 +1,24 @@
 import Foundation
 
+/// Record identities allow a preview to detect changed conflict/skip
+/// categories even when their aggregate counts happen to remain the same.
+public struct BackupRestoreDisposition: Equatable {
+    public internal(set) var identicalIDs = Set<UUID>()
+    public internal(set) var conflictIDs = Set<UUID>()
+    public internal(set) var blockedIDs = Set<UUID>()
+}
+
 public struct BackupRestorePlan: Equatable {
     public let decks: [BackupDeck]
     public let cards: [BackupCard]
     public let ratings: [ReviewEntry]
-    public let identical: Int
-    public let conflicts: Int
-    public let blocked: Int
+    public let deckDisposition: BackupRestoreDisposition
+    public let cardDisposition: BackupRestoreDisposition
+    public let ratingDisposition: BackupRestoreDisposition
+
+    public var identical: Int { deckDisposition.identicalIDs.count + cardDisposition.identicalIDs.count + ratingDisposition.identicalIDs.count }
+    public var conflicts: Int { deckDisposition.conflictIDs.count + cardDisposition.conflictIDs.count + ratingDisposition.conflictIDs.count }
+    public var blocked: Int { deckDisposition.blockedIDs.count + cardDisposition.blockedIDs.count + ratingDisposition.blockedIDs.count }
 
     public var additions: Int { decks.count + cards.count + ratings.count }
 }
@@ -39,27 +51,29 @@ public enum BackupRestore {
         let ratingsByID = Dictionary(uniqueKeysWithValues: current.ratings.map { ($0.id, $0) })
         var decks: [BackupDeck] = [], cards: [BackupCard] = [], ratings: [ReviewEntry] = []
         var safeDecks = Set<UUID>(), safeCards = Set<UUID>()
-        var identical = 0, conflicts = 0, blocked = 0
+        var deckDisposition = BackupRestoreDisposition()
+        var cardDisposition = BackupRestoreDisposition()
+        var ratingDisposition = BackupRestoreDisposition()
         for deck in source.decks {
             if let old = decksByID[deck.id] {
-                if old == deck { identical += 1; safeDecks.insert(deck.id) }
-                else { conflicts += 1 }
+                if old == deck { deckDisposition.identicalIDs.insert(deck.id); safeDecks.insert(deck.id) }
+                else { deckDisposition.conflictIDs.insert(deck.id) }
             } else { decks.append(deck); safeDecks.insert(deck.id) }
         }
         for card in source.cards {
-            guard safeDecks.contains(card.deckID) else { blocked += 1; continue }
+            guard safeDecks.contains(card.deckID) else { cardDisposition.blockedIDs.insert(card.id); continue }
             if let old = cardsByID[card.id] {
-                if old == card { identical += 1; safeCards.insert(card.id) }
-                else { conflicts += 1 }
+                if old == card { cardDisposition.identicalIDs.insert(card.id); safeCards.insert(card.id) }
+                else { cardDisposition.conflictIDs.insert(card.id) }
             } else { cards.append(card); safeCards.insert(card.id) }
         }
         for rating in source.ratings {
-            guard safeCards.contains(rating.key.cardID) else { blocked += 1; continue }
+            guard safeCards.contains(rating.key.cardID) else { ratingDisposition.blockedIDs.insert(rating.id); continue }
             if let old = ratingsByID[rating.id] {
-                if old == rating { identical += 1 } else { conflicts += 1 }
+                if old == rating { ratingDisposition.identicalIDs.insert(rating.id) } else { ratingDisposition.conflictIDs.insert(rating.id) }
             } else { ratings.append(rating) }
         }
         return BackupRestorePlan(decks: decks, cards: cards, ratings: ratings,
-                                 identical: identical, conflicts: conflicts, blocked: blocked)
+                                 deckDisposition: deckDisposition, cardDisposition: cardDisposition, ratingDisposition: ratingDisposition)
     }
 }
